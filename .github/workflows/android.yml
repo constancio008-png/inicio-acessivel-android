@@ -77,9 +77,14 @@ jobs:
           jq --arg download "$DOWNLOAD_URL" --arg release "$RELEASE_URL" --arg sha "$SHA256" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '.downloadUrl=$download | .releaseNotesUrl=$release | .sha256=$sha | .publishedAt=$date' \
             updates/latest.json > updates/latest.tmp
-          mv updates/latest.tmp updates/latest.json
+          mv updates/latest.tmp /tmp/latest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Synchronize before committing so a concurrent branch update cannot
+          # cause a non-fast-forward rejection.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
+          cp /tmp/latest.json updates/latest.json
           git add updates/latest.json
           if ! git diff --cached --quiet; then
             git commit -m "Update latest launcher release manifest"
