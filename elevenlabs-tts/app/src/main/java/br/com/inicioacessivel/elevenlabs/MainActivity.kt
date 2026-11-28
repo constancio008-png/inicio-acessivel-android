@@ -326,15 +326,19 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun readApiKey(): String = try {
-        val packedText = prefs.getString("api_key", null) ?: return ""
-        val packed = Base64.decode(packedText, Base64.NO_WRAP)
-        if (packed.size <= 12) return ""
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(),
-            GCMParameterSpec(128, packed.copyOfRange(0, 12)))
-        String(cipher.doFinal(packed.copyOfRange(12, packed.size)), StandardCharsets.UTF_8)
-    } catch (_: Exception) { "" }
+    private fun readApiKey(): String {
+        return try {
+            val packedText = prefs.getString("api_key", null) ?: return ""
+            val packed = Base64.decode(packedText, Base64.NO_WRAP)
+            if (packed.size <= 12) return ""
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(),
+                GCMParameterSpec(128, packed.copyOfRange(0, 12)))
+            String(cipher.doFinal(packed.copyOfRange(12, packed.size)), StandardCharsets.UTF_8)
+        } catch (_: Exception) {
+            ""
+        }
+    }
 
     private fun getOrCreateSecretKey(): SecretKey {
         val store = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
