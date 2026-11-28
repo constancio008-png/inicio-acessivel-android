@@ -2,9 +2,11 @@
 
 Projeto Android nativo em Kotlin para ser uma tela inicial acessível a pessoas cegas e com baixa visão.
 
-## Versão 1.1 em desenvolvimento
+## Versão 1.2 Oreo Dançante em desenvolvimento
 
 - Tela inicial redesenhada com identidade visual, cabeçalho em degradê e cartões de acesso rápido em grade.
+- Gerenciador de arquivos reorganizado com ações principais separadas das ferramentas avançadas, rótulos acessíveis e botões nativos para TalkBack.
+- O serviço experimental de leitura deixa de disputar a fala quando detecta TalkBack ou outro leitor de telas habilitado.
 - Navegação inferior com quatro áreas principais.
 - Gaveta de aplicativos com pesquisa, ícones e linhas de toque maiores.
 - Atalhos para o gerenciador de arquivos e configurações do Android.
@@ -17,7 +19,7 @@ Projeto Android nativo em Kotlin para ser uma tela inicial acessível a pessoas 
 
 O manifesto oficial fica em `updates/latest.json`. O workflow publica o APK com o nome estável `Inicio-Acessivel.apk` em cada GitHub Release e atualiza automaticamente o endereço do download, o endereço das notas, o SHA-256 e a data de publicação no manifesto.
 
-**Atenção: o repositório está privado.** O APK não consegue ler um arquivo raw de um repositório privado sem credenciais, e nenhum token deve ser embutido no aplicativo. Para ativar a consulta remota em aparelhos, o manifesto precisa ser hospedado num endereço HTTPS público ou o repositório precisa se tornar público. A publicação automática das releases já está preparada, mas a disponibilidade pública do servidor ainda depende dessa decisão de hospedagem.
+O repositório é público e o manifesto pode ser consultado sem token em HTTPS. O workflow publica o APK em uma GitHub Release e atualiza o manifesto público após cada compilação.
 
 Mais detalhes: [documentação do canal](updates/README.md).
 
@@ -31,4 +33,4 @@ Ainda precisam de implementação e testes: gestos próprios do launcher, favori
 
 ## Compilação
 
-O workflow `.github/workflows/android.yml` compila o APK de depuração na branch `launcher-primeira-versao`, guarda o artefato quando a cota permite e publica o APK numa GitHub Release. O APK de depuração é destinado a testes e não equivale a uma versão final assinada para distribuição ampla.
+O workflow `.github/workflows/android.yml` compila o APK de depuração na branch `main`, guarda o artefato quando a cota permite e publica o APK numa GitHub Release. O APK de depuração é destinado a testes e não equivale a uma versão final assinada para distribuição ampla.
