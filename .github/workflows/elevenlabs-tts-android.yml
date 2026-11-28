@@ -23,31 +23,47 @@ jobs:
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
+
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Instalar Android SDK e command-line tools
+
+      - name: Preparar Android SDK Command-line Tools
         uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            cmdline-tools;latest
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+
       - name: Aceitar licenças do Android SDK
-        run: yes | sdkmanager --licenses || true
-      - name: Confirmar ferramentas instaladas
+        shell: bash
         run: |
-          sdkmanager --list_installed
-          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Instalar pacotes Android SDK individualmente
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" --install "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-35"
+          "$SDKMANAGER" --install "build-tools;35.0.0"
+
+      - name: Confirmar ferramentas instaladas
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" --list_installed
+          test -x "$SDKMANAGER"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          test -d "$ANDROID_HOME/platform-tools"
+
       - name: Compilar APK de depuração
         run: gradle -p elevenlabs-tts assembleDebug
+
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
