@@ -3,6 +3,7 @@ package br.com.inicioacessivel.elevenlabs
 import android.app.Activity
 import android.media.MediaPlayer
 import android.os.Bundle
+import android.os.Build
 import android.text.InputType
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
@@ -59,7 +60,7 @@ class MainActivity : Activity() {
             text = "ElevenLabs"
             textSize = 28f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            isAccessibilityHeading = true
+            if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
         })
         page.addView(TextView(this).apply {
             text = "Motor de voz • versão 0.1.0"
