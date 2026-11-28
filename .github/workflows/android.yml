@@ -1,7 +1,7 @@
 name: Compilar APK - Início Acessível
 on:
   push:
-    branches: [ main, master, launcher-primeira-versao ]
+    branches: [ main ]
     paths-ignore:
       - 'updates/latest.json'
   workflow_dispatch:
