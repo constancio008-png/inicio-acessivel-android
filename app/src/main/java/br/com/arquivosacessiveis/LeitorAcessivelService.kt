@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -22,8 +23,10 @@ class LeitorAcessivelService : AccessibilityService(), TextToSpeech.OnInitListen
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        tts = TextToSpeech(this, this)
-        speak("Leitor Acessível. Serviço iniciado. Toque em um item para ouvir sua descrição.")
+        if (!isAnotherScreenReaderEnabled()) {
+            tts = TextToSpeech(this, this)
+            speak("Leitor Acessível. Serviço iniciado. Toque em um item para ouvir sua descrição.")
+        }
     }
 
     override fun onInit(status: Int) {
@@ -40,6 +43,7 @@ class LeitorAcessivelService : AccessibilityService(), TextToSpeech.OnInitListen
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
+        if (isAnotherScreenReaderEnabled()) return
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED,
             AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
@@ -57,6 +61,14 @@ class LeitorAcessivelService : AccessibilityService(), TextToSpeech.OnInitListen
                 val announcement = event.text?.joinToString(" ")?.trim().orEmpty()
                 if (announcement.isNotBlank()) speakDistinct(announcement)
             }
+        }
+    }
+
+    private fun isAnotherScreenReaderEnabled(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        return enabled.split(':').any { component ->
+            val value = component.lowercase(Locale.ROOT)
+            value.contains("talkback") || value.contains("screenreader") || value.contains("screen_reader")
         }
     }
 
