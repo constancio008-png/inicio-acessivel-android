@@ -593,6 +593,6 @@ class LauncherActivity : Activity() {
         private const val EXTRA_OPEN_UPDATES = "open_updates"
         // Endpoint JSON público. Repositórios privados exigem autenticação e não podem ser consultados pelo APK.
         private const val UPDATE_MANIFEST_URL =
-            "https://raw.githubusercontent.com/constancio008-png/gerenciador-arquivos-acessiveis-android/launcher-primeira-versao/updates/latest.json"
+            "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/latest.json"
     }
 }
