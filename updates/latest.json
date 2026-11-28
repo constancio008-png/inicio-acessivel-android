@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 11,
-  "versionName": "1.1",
-  "minimumSupportedVersionCode": 10,
+  "versionCode": 12,
+  "versionName": "1.2 Oreo Dançante",
+  "minimumSupportedVersionCode": 11,
   "downloadUrl": "",
   "releaseNotesUrl": "",
   "sha256": "",
   "publishedAt": "",
-  "changelog": "Nova interface com cartões de acesso rápido, navegação inferior, áreas organizadas e gaveta de aplicativos aprimorada. Consulta de atualizações com estado do servidor, notas da versão e link de download publicado automaticamente."
+  "changelog": "Edição Oreo Dançante: gerenciador de arquivos reorganizado, ferramentas agrupadas, botões com rótulos claros para TalkBack, feedback sonoro e proteção contra fala duplicada quando outro leitor de telas está ativo. Canal público de atualizações com publicação automática corrigida."
 }
