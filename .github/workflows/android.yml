@@ -1,0 +1,87 @@
+name: Compilar APK - Início Acessível
+on:
+  push:
+    branches: [ main, master, launcher-primeira-versao ]
+    paths-ignore:
+      - 'updates/latest.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-apk-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Aceitar licenças do Android SDK
+        run: yes | sdkmanager --licenses || true
+      - name: Instalar plataforma e ferramentas
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compilar APK de depuração
+        run: gradle assembleDebug
+      - name: Preparar APK com nome e versão
+        run: |
+          VERSION=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d '"' -f 2)
+          mkdir -p release
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/debug/app-debug.apk "release/Inicio-Acessivel-v${VERSION}-beta.${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "release/Inicio-Acessivel.apk"
+          sha256sum release/Inicio-Acessivel.apk | cut -d ' ' -f 1 > release/Inicio-Acessivel.apk.sha256
+      - name: Guardar APK como artefato de apoio
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: inicio-acessivel-v${{ env.VERSION }}-apk
+          path: release/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publicar APK para download direto
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Início Acessível v${{ env.VERSION }}-beta.${{ github.run_number }}
+          body: |
+            APK de teste do Início Acessível.
+            O arquivo Inicio-Acessivel.apk é o endereço de download direto usado pelo manifesto de atualizações.
+          prerelease: true
+          files: |
+            release/Inicio-Acessivel.apk
+            release/Inicio-Acessivel.apk.sha256
+            release/Inicio-Acessivel-v${{ env.VERSION }}-beta.${{ github.run_number }}.apk
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Atualizar manifesto do servidor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/build-${GITHUB_RUN_NUMBER}/Inicio-Acessivel.apk"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/build-${GITHUB_RUN_NUMBER}"
+          SHA256=$(cat release/Inicio-Acessivel.apk.sha256)
+          jq --arg download "$DOWNLOAD_URL" --arg release "$RELEASE_URL" --arg sha "$SHA256" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '.downloadUrl=$download | .releaseNotesUrl=$release | .sha256=$sha | .publishedAt=$date' \
+            updates/latest.json > updates/latest.tmp
+          mv updates/latest.tmp updates/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update latest launcher release manifest"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

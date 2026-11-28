@@ -1,0 +1,598 @@
+package br.com.arquivosacessiveis
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.SoundEffectConstants
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.GridLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+/** Início Acessível — launcher Android nativo, com alvos grandes e rótulos para TalkBack. */
+class LauncherActivity : Activity() {
+    private lateinit var root: LinearLayout
+    private lateinit var content: LinearLayout
+    private var installedApps: List<ApplicationInfo> = emptyList()
+    private var latestVersionName = ""
+    private var latestVersionCode = 0L
+    private var latestNotes = ""
+    private var latestDownloadUrl = ""
+    private var updateStatus = "Ainda não consultado"
+    private val navy = Color.rgb(13, 31, 61)
+    private val blue = Color.rgb(34, 100, 220)
+    private val ink = Color.rgb(24, 37, 59)
+    private val muted = Color.rgb(93, 108, 130)
+    private val canvas = Color.rgb(243, 246, 251)
+    private val white = Color.WHITE
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        title = "Início Acessível"
+        window.statusBarColor = navy
+        window.navigationBarColor = navy
+        createUpdateChannel()
+        buildShell()
+        if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) showUpdates() else showHome()
+        checkForUpdates(false)
+    }
+
+    private fun rounded(color: Int, radius: Float = 22f, stroke: Int = Color.TRANSPARENT): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = radius * resources.displayMetrics.density
+            if (stroke != Color.TRANSPARENT) setStroke(1, stroke)
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun buildShell() {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(canvas)
+        }
+        setContentView(root)
+        val scroll = ScrollView(this).apply {
+            clipToPadding = false
+            isFillViewport = false
+            contentDescription = "Conteúdo da tela inicial"
+        }
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(24))
+        }
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        buildBottomNavigation()
+    }
+
+    private fun buildBottomNavigation() {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setBackgroundColor(white)
+            elevation = dp(10).toFloat()
+        }
+        listOf(
+            Triple("⌂", "Início", { showHome() }),
+            Triple("▦", "Aplicativos", { showDrawer() }),
+            Triple("▤", "Arquivos", { openFileManager() }),
+            Triple("↻", "Atualizações", { showUpdates() })
+        ).forEach { item ->
+            val tab = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                isSoundEffectsEnabled = true
+                setPadding(dp(5), dp(5), dp(5), dp(5))
+                contentDescription = item.second
+                setOnClickListener {
+                    playSoundEffect(SoundEffectConstants.CLICK)
+                    item.third()
+                }
+            }
+            tab.addView(TextView(this).apply {
+                text = item.first
+                textSize = 23f
+                gravity = Gravity.CENTER
+                setTextColor(blue)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+            tab.addView(TextView(this).apply {
+                text = item.second
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setTextColor(ink)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+            bar.addView(tab, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }
+        root.addView(bar)
+    }
+
+    private fun addHero(kicker: String, title: String, detail: String) {
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(24))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(12, 35, 75), Color.rgb(32, 91, 177))
+            ).apply { cornerRadius = dp(26).toFloat() }
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        hero.addView(TextView(this).apply {
+            text = kicker.uppercase(Locale("pt", "BR"))
+            textSize = 12f
+            letterSpacing = 0.13f
+            setTextColor(Color.rgb(190, 216, 255))
+        })
+        hero.addView(TextView(this).apply {
+            text = title
+            textSize = 27f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(white)
+            setPadding(0, dp(9), 0, dp(7))
+        })
+        hero.addView(TextView(this).apply {
+            text = detail
+            textSize = 15f
+            setTextColor(Color.rgb(229, 238, 255))
+            setLineSpacing(dp(3).toFloat(), 1f)
+        })
+        content.addView(hero, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(22)
+        })
+    }
+
+    private fun sectionTitle(title: String, subtitle: String? = null) {
+        content.addView(TextView(this).apply {
+            text = title
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ink)
+            setPadding(dp(2), dp(5), dp(2), dp(4))
+        })
+        if (subtitle != null) content.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(dp(2), 0, dp(2), dp(12))
+        })
+    }
+
+    private fun tile(icon: String, title: String, detail: String, action: () -> Unit): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.START
+            setPadding(dp(16), dp(16), dp(14), dp(16))
+            background = rounded(white, 20f, Color.rgb(225, 232, 243))
+            isClickable = true
+            isFocusable = true
+            isSoundEffectsEnabled = true
+            minimumHeight = dp(148)
+            contentDescription = "$title. $detail"
+            setOnClickListener {
+                playSoundEffect(SoundEffectConstants.CLICK)
+                action()
+            }
+        }
+        card.addView(TextView(this).apply {
+            text = icon
+            textSize = 29f
+            setTextColor(blue)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+        card.addView(TextView(this).apply {
+            text = title
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ink)
+            setPadding(0, dp(10), 0, dp(5))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+        card.addView(TextView(this).apply {
+            text = detail
+            textSize = 13f
+            setTextColor(muted)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+        return card
+    }
+
+    private fun addTileGrid(items: List<Triple<String, String, () -> Unit>>) {
+        val grid = GridLayout(this).apply {
+            columnCount = 2
+            useDefaultMargins = false
+            alignmentMode = GridLayout.ALIGN_BOUNDS
+        }
+        items.forEachIndexed { index, item ->
+            val card = tile(item.first, item.second, tileDescription(item.second), item.third)
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(index / 2, 1f),
+                GridLayout.spec(index % 2, 1f)
+            ).apply {
+                width = 0
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+                setMargins(dp(3), dp(3), dp(7), dp(9))
+            }
+            grid.addView(card, params)
+        }
+        content.addView(grid)
+    }
+
+    private fun tileDescription(title: String): String = when (title) {
+        "Aplicativos" -> "Abre e pesquisa os aplicativos instalados"
+        "Meus arquivos" -> "Navega por pastas, documentos e arquivos APK"
+        "Atualizações" -> "Consulta a versão mais recente e as novidades"
+        "Acessibilidade" -> "Abre as configurações de acessibilidade do Android"
+        "Configurações" -> "Abre as configurações gerais do aparelho"
+        "Sobre o launcher" -> "Mostra informações da versão instalada"
+        else -> "Abre $title"
+    }
+
+    private fun showHome() {
+        content.removeAllViews()
+        addHero(
+            "Sua experiência Android",
+            "Tudo no seu alcance.",
+            "Um início organizado, com atalhos claros e controles preparados para navegação acessível."
+        )
+        sectionTitle("Acesso rápido", "Escolha uma área para continuar.")
+        addTileGrid(listOf(
+            Triple("▦", "Aplicativos") { showDrawer() },
+            Triple("▤", "Meus arquivos") { openFileManager() },
+            Triple("↻", "Atualizações") { showUpdates() },
+            Triple("◉", "Acessibilidade") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            Triple("⚙", "Configurações") { startActivity(Intent(Settings.ACTION_SETTINGS)) },
+            Triple("ⓘ", "Sobre o launcher") { showAbout() }
+        ))
+        val statusCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(15), dp(17), dp(15))
+            background = rounded(Color.rgb(231, 239, 252), 18f)
+        }
+        statusCard.addView(TextView(this).apply {
+            text = "CENTRAL DE ATUALIZAÇÕES"
+            textSize = 11f
+            letterSpacing = 0.1f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(blue)
+        })
+        statusCard.addView(TextView(this).apply {
+            text = updateStatus
+            textSize = 15f
+            setTextColor(ink)
+            setPadding(0, dp(6), 0, 0)
+        })
+        content.addView(statusCard, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(8)
+        })
+    }
+
+    private fun showDrawer() {
+        content.removeAllViews()
+        addHero("Biblioteca do aparelho", "Seus aplicativos.", "Pesquise pelo nome ou percorra a lista. Toque duas vezes no aplicativo desejado com o TalkBack para abri-lo.")
+        sectionTitle("Todos os aplicativos")
+        val search = EditText(this).apply {
+            hint = "Pesquisar aplicativo"
+            contentDescription = "Pesquisar entre os aplicativos instalados"
+            textSize = 16f
+            setSingleLine(true)
+            setPadding(dp(15), dp(13), dp(15), dp(13))
+            background = rounded(white, 16f, Color.rgb(210, 220, 235))
+        }
+        content.addView(search, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(12)
+        })
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(list)
+        installedApps = try {
+            @Suppress("DEPRECATION")
+            packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                .filter { packageManager.getLaunchIntentForPackage(it.packageName) != null }
+                .sortedBy { packageManager.getApplicationLabel(it).toString().lowercase(Locale("pt", "BR")) }
+        } catch (_: Exception) { emptyList() }
+
+        fun render(query: String) {
+            list.removeAllViews()
+            val matches = installedApps.filter {
+                packageManager.getApplicationLabel(it).toString().contains(query, ignoreCase = true)
+            }
+            list.addView(TextView(this).apply {
+                text = "${matches.size} aplicativo(s)"
+                textSize = 13f
+                setTextColor(muted)
+                setPadding(dp(4), dp(5), dp(4), dp(10))
+                contentDescription = "${matches.size} aplicativos encontrados"
+            })
+            matches.forEach { info ->
+                val label = packageManager.getApplicationLabel(info).toString()
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(13), dp(10), dp(13), dp(10))
+                    background = rounded(white, 16f, Color.rgb(226, 233, 243))
+                    isClickable = true
+                    isFocusable = true
+                    isSoundEffectsEnabled = true
+                    contentDescription = "Abrir aplicativo $label"
+                    setOnClickListener {
+                        playSoundEffect(SoundEffectConstants.CLICK)
+                        packageManager.getLaunchIntentForPackage(info.packageName)?.let { startActivity(it) }
+                    }
+                }
+                val appIcon = try { packageManager.getApplicationIcon(info) } catch (_: Exception) { null }
+                val iconView = TextView(this).apply {
+                    text = if (appIcon == null) "●" else ""
+                    textSize = 23f
+                    setTextColor(blue)
+                    gravity = Gravity.CENTER
+                    if (appIcon != null) setCompoundDrawablesWithIntrinsicBounds(appIcon, null, null, null)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                row.addView(iconView, LinearLayout.LayoutParams(dp(42), dp(42)))
+                row.addView(TextView(this).apply {
+                    text = label
+                    textSize = 16f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(ink)
+                    setPadding(dp(12), 0, 0, 0)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                list.addView(row, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(7)
+                })
+            }
+            if (matches.isEmpty()) list.addView(TextView(this).apply {
+                text = "Nenhum aplicativo encontrado. Experimente outro termo."
+                textSize = 15f
+                setTextColor(muted)
+                setPadding(dp(8), dp(20), dp(8), dp(20))
+            })
+        }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { render(s?.toString().orEmpty()) }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        render("")
+    }
+
+    private fun openFileManager() {
+        try {
+            startActivity(Intent(this, MainActivity::class.java))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Não foi possível abrir o gerenciador de arquivos.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showAbout() {
+        content.removeAllViews()
+        addHero("Início Acessível", "Um launcher em evolução.", "Desenvolvido para tornar a navegação pelo Android mais clara e acessível.")
+        sectionTitle("Versão instalada")
+        addInfoCard("Versão ${installedVersionName()}", "Código de versão ${installedVersionCode()}")
+        sectionTitle("Recursos desta edição")
+        addInfoCard("Tela inicial organizada", "Cartões de acesso rápido e navegação inferior.")
+        addInfoCard("Gaveta de aplicativos", "Lista pesquisável dos aplicativos com atalho de abertura.")
+        addInfoCard("Canal de atualizações", "Consulta de manifesto remoto e avisos quando uma versão nova é publicada.")
+    }
+
+    private fun addInfoCard(title: String, detail: String) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = rounded(white, 16f, Color.rgb(226, 233, 243))
+        }
+        card.addView(TextView(this).apply {
+            text = title
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ink)
+        })
+        card.addView(TextView(this).apply {
+            text = detail
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(0, dp(5), 0, 0)
+        })
+        content.addView(card, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(9)
+        })
+    }
+
+    private fun showUpdates() {
+        content.removeAllViews()
+        addHero("Central de software", "Atualizações.", "Veja a versão instalada, confira as novidades e procure uma versão mais recente.")
+        sectionTitle("Estado do aplicativo")
+        addInfoCard("Instalada: ${installedVersionName()}", "Código ${installedVersionCode()}")
+        addInfoCard("Servidor: $updateStatus", if (latestVersionName.isNotBlank()) "Última versão anunciada: $latestVersionName" else "A consulta ainda não retornou uma versão.")
+        if (latestVersionName.isNotBlank()) {
+            sectionTitle("Novidades disponíveis")
+            addInfoCard("Versão $latestVersionName", latestNotes.ifBlank { "Sem descrição de novidades." })
+            if (latestVersionCode > installedVersionCode()) {
+                actionCardButton("Baixar versão $latestVersionName") { openDownload(latestDownloadUrl) }
+            } else {
+                addInfoCard("Você está atualizado", "Não há uma versão mais nova no servidor.")
+            }
+        }
+        actionCardButton("Verificar atualizações agora") { checkForUpdates(true) }
+        sectionTitle("Como funciona")
+        addInfoCard("Canal oficial", "O aplicativo lê um manifesto JSON no servidor, compara o código da versão e mostra as notas antes de encaminhar o download.")
+    }
+
+    private fun actionCardButton(label: String, action: () -> Unit) {
+        val button = Button(this).apply {
+            text = label
+            textSize = 16f
+            isAllCaps = false
+            minHeight = dp(56)
+            setTextColor(white)
+            background = rounded(blue, 16f)
+            contentDescription = label
+            isSoundEffectsEnabled = true
+            setOnClickListener {
+                playSoundEffect(SoundEffectConstants.CLICK)
+                action()
+            }
+        }
+        content.addView(button, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(8)
+        })
+    }
+
+    private fun installedVersionCode(): Long {
+        return try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        } catch (_: Exception) { 0L }
+    }
+
+    private fun installedVersionName(): String {
+        return try { packageManager.getPackageInfo(packageName, 0).versionName ?: "desconhecida" }
+        catch (_: Exception) { "desconhecida" }
+    }
+
+    private fun createUpdateChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(
+                UPDATE_CHANNEL_ID,
+                "Atualizações do Início Acessível",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "Avisos sobre novas versões e novidades do launcher" }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun checkForUpdates(showFeedback: Boolean) {
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(UPDATE_MANIFEST_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    requestMethod = "GET"
+                    useCaches = false
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("Pragma", "no-cache")
+                }
+                val responseCode = connection.responseCode
+                if (responseCode !in 200..299) error("HTTP $responseCode")
+                val json = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val manifest = JSONObject(json)
+                val remoteCode = manifest.optLong("versionCode", 0L)
+                val remoteName = manifest.optString("versionName", "")
+                val remoteNotes = manifest.optString("changelog", "")
+                val remoteDownload = manifest.optString("downloadUrl", "")
+                require(remoteCode > 0 && remoteName.isNotBlank()) { "Manifesto sem versão válida" }
+                runOnUiThread {
+                    latestVersionCode = remoteCode
+                    latestVersionName = remoteName
+                    latestNotes = remoteNotes
+                    latestDownloadUrl = remoteDownload
+                    updateStatus = "Conectado"
+                    if (remoteCode > installedVersionCode() && remoteDownload.startsWith("https://")) {
+                        publishUpdateNotification(remoteName, remoteNotes)
+                        if (showFeedback) showUpdateDialog(remoteName, remoteNotes, remoteDownload)
+                    } else if (showFeedback) {
+                        Toast.makeText(this, "Você está usando a versão mais recente disponível.", Toast.LENGTH_LONG).show()
+                        showUpdates()
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    updateStatus = "Não foi possível conectar"
+                    if (showFeedback) {
+                        Toast.makeText(this, "Não foi possível consultar o servidor. Verifique a conexão e tente novamente.", Toast.LENGTH_LONG).show()
+                        showUpdates()
+                    }
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun showUpdateDialog(version: String, notes: String, download: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Nova versão disponível: $version")
+            .setMessage(notes.ifBlank { "Uma nova versão do Início Acessível está pronta." })
+            .setPositiveButton("Baixar atualização") { _, _ -> openDownload(download) }
+            .setNegativeButton("Mais tarde", null)
+            .show()
+    }
+
+    private fun openDownload(download: String) {
+        if (!download.startsWith("https://")) {
+            Toast.makeText(this, "O endereço de download ainda não foi configurado.", Toast.LENGTH_LONG).show()
+            return
+        }
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(download)))
+    }
+
+    private fun publishUpdateNotification(version: String, notes: String) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+            return
+        }
+        val openApp = PendingIntent.getActivity(
+            this, 410, Intent(this, LauncherActivity::class.java).putExtra(EXTRA_OPEN_UPDATES, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, UPDATE_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("Início Acessível: versão $version")
+            .setContentText("Há uma atualização disponível. Toque para ver as novidades.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("Versão $version. $notes"))
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(UPDATE_NOTIFICATION_ID, notification)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) showUpdates()
+    }
+
+    companion object {
+        private const val UPDATE_CHANNEL_ID = "launcher_updates"
+        private const val UPDATE_NOTIFICATION_ID = 411
+        private const val REQUEST_NOTIFICATIONS = 410
+        private const val EXTRA_OPEN_UPDATES = "open_updates"
+        // Endpoint JSON público. Repositórios privados exigem autenticação e não podem ser consultados pelo APK.
+        private const val UPDATE_MANIFEST_URL =
+            "https://raw.githubusercontent.com/constancio008-png/gerenciador-arquivos-acessiveis-android/launcher-primeira-versao/updates/latest.json"
+    }
+}

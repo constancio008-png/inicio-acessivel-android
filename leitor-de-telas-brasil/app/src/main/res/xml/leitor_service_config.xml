@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeViewHoverEnter|typeViewHoverExit|typeViewAccessibilityFocused|typeViewFocused|typeWindowStateChanged|typeWindowContentChanged|typeAnnouncement|typeViewClicked|typeViewLongClicked|typeViewSelected|typeViewTextChanged|typeViewScrolled"
+    android:accessibilityFeedbackType="feedbackSpoken"
+    android:notificationTimeout="60"
+    android:canRetrieveWindowContent="true"
+    android:canPerformGestures="true"
+    android:canRequestTouchExplorationMode="true"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagRequestTouchExplorationMode"
+    android:description="@string/service_description" />
