@@ -112,7 +112,15 @@ class LauncherActivity : Activity() {
                 isFocusable = true
                 isSoundEffectsEnabled = true
                 setPadding(dp(5), dp(5), dp(5), dp(5))
-                contentDescription = item.second
+                contentDescription = "Aba ${item.second}. Botão para abrir esta área."
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                accessibilityDelegate = object : View.AccessibilityDelegate() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = Button::class.java.name
+                        info.isClickable = true
+                    }
+                }
                 setOnClickListener {
                     playSoundEffect(SoundEffectConstants.CLICK)
                     item.third()
@@ -197,8 +205,16 @@ class LauncherActivity : Activity() {
             isClickable = true
             isFocusable = true
             isSoundEffectsEnabled = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             minimumHeight = dp(148)
-            contentDescription = "$title. $detail"
+            contentDescription = "$title. $detail. Botão para abrir esta área."
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Button::class.java.name
+                    info.isClickable = true
+                }
+            }
             setOnClickListener {
                 playSoundEffect(SoundEffectConstants.CLICK)
                 action()
