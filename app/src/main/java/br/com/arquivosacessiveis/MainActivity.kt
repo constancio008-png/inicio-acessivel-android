@@ -97,49 +97,53 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun buildUi() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setBackgroundColor(0xFFF3F6FB.toInt())
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
         root.addView(TextView(this).apply {
             text = "ARQUIVOS ACESSÍVEIS"
             textSize = 25f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            contentDescription = "Arquivos Acessíveis, gerenciador de arquivos, versão 1.0 Wafer"
-            setPadding(0, dp(4), 0, dp(2))
+            setTextColor(0xFF142B4D.toInt())
+            contentDescription = "Arquivos Acessíveis. Gerenciador de arquivos."
+            setPadding(0, dp(5), 0, dp(3))
         })
         root.addView(TextView(this).apply {
-            text = "WAFER 1.0  •  SEU ARMAZENAMENTO, SOB CONTROLE"
+            text = "OREO DANÇANTE  •  SEU ESPAÇO, DO SEU JEITO"
             textSize = 12f
-            setPadding(0, 0, 0, dp(10))
-            contentDescription = "Versão 1.0 Wafer. Seu armazenamento, sob controle."
+            setTextColor(0xFF315F9D.toInt())
+            setPadding(0, 0, 0, dp(13))
+            contentDescription = "Edição Oreo Dançante. Seu espaço, do seu jeito."
         })
-        root.addView(actionButton("Análise do armazenamento", "Lê o espaço usado, disponível e a capacidade total") { showStorageOverview() })
         pathLabel = TextView(this).apply {
-            textSize = 14f
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            textSize = 15f
+            setTextColor(0xFF142B4D.toInt())
+            setPadding(dp(13), dp(13), dp(13), dp(13))
             contentDescription = "Caminho da pasta atual"
-            setBackgroundColor(0xFFEAF2F8.toInt())
+            setBackgroundColor(0xFFE2EBF8.toInt())
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
-        root.addView(pathLabel)
+        root.addView(pathLabel, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(10)
+        })
         root.addView(actionButton("Memória interna", "Vai para a raiz do armazenamento compartilhado") {
             if (hasStorageAccess()) { currentDir = Environment.getExternalStorageDirectory(); apkOnly = false; choosingDestination = false; showChildren(currentDir) }
             else showPermissionScreen()
         })
         root.addView(actionButton("Pesquisar arquivos", "Pesquisa pelo nome dentro da pasta atual e suas subpastas") { searchItems() })
         root.addView(actionButton("Criar pasta", "Cria uma pasta dentro da pasta atual") { createFolder() })
-        root.addView(actionButton("Voltar à pasta anterior", "Sobe para a pasta anterior") { goUp() })
-        root.addView(actionButton("Instalar APK", "Procura arquivos APK no armazenamento acessível e abre o instalador oficial do Android") {
-            apkOnly = true
-            scanApksAcrossStorage()
-        })
-        root.addView(actionButton("Cancelar operação / mostrar tudo", "Cancela a seleção de destino ou o filtro de APK") {
-            pendingSource = null; choosingDestination = false; apkOnly = false; showChildren(currentDir)
-            announce("Operação cancelada.")
-        })
-        root.addView(actionButton("Mais recursos", "Favoritos, recentes, armazenamento, ordenação e ferramentas extras") { showMoreFeatures() })
-        root.addView(actionButton("Atualizar lista", "Atualiza os arquivos e pastas") { showChildren(currentDir) })
-        val scroll = ScrollView(this).apply { isFillViewport = true }
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(actionButton("Voltar uma pasta", "Sobe para a pasta anterior") { goUp() })
+        root.addView(actionButton("Mais ferramentas", "Abre favoritos, recentes, armazenamento, ordenação, instalação de APK e filtros") { showMoreFeatures() })
+        root.addView(actionButton("Atualizar conteúdo", "Lê novamente os arquivos da pasta atual") { showChildren(currentDir) })
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            contentDescription = "Lista de arquivos e pastas. Deslize para percorrer os itens."
+        }
+        list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
         scroll.addView(list)
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
@@ -152,12 +156,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = label
             contentDescription = "$label. $description."
             textSize = 17f
+            isFocusable = true
+            isSoundEffectsEnabled = true
             minHeight = dp(56)
             isAllCaps = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(0, dp(2), 0, dp(2)) }
-            setOnClickListener { action() }
+            setOnClickListener { playSoundEffect(android.view.SoundEffectConstants.CLICK); action() }
         }
 
     private fun showChildren(dir: File, filter: String? = null) {
@@ -192,6 +198,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         list.addView(TextView(this).apply {
             text = "Itens encontrados: ${files.size}"
             textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF142B4D.toInt())
+            contentDescription = "${files.size} itens encontrados nesta pasta."
             setPadding(dp(8), dp(12), dp(8), dp(12))
         })
         if (files.isEmpty()) list.addView(TextView(this).apply {
@@ -254,7 +263,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "Meus favoritos", "Arquivos recentes", "Análise do armazenamento",
             "Alterar ordenação: " + sortLabels[sortMode],
             if (showHidden) "Ocultar arquivos ocultos" else "Mostrar arquivos ocultos",
-            "Criar arquivo de texto", "Filtrar por tipo de arquivo"
+            "Criar arquivo de texto", "Filtrar por tipo de arquivo",
+            "Localizar e instalar APK", "Cancelar operação / mostrar tudo"
         )
         AlertDialog.Builder(this).setTitle("Ferramentas do gerenciador").setItems(options) { _, which ->
             when (which) {
@@ -265,6 +275,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 4 -> { showHidden = !showHidden; showChildren(currentDir); announce(if (showHidden) "Arquivos ocultos visíveis." else "Arquivos ocultos escondidos.") }
                 5 -> createTextFile()
                 6 -> filterByType()
+                7 -> { apkOnly = true; scanApksAcrossStorage() }
+                8 -> { pendingSource = null; choosingDestination = false; apkOnly = false; showChildren(currentDir); announce("Operação cancelada. Todos os arquivos serão mostrados.") }
             }
         }.show()
     }
