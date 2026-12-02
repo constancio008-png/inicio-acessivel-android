@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "andamento-correcao-assinatura-20261202",
+      "active": true,
+      "title": "🛠️ Atualização sobre a correção do problema",
+      "message": "Temos uma atualização importante! 💙\\n\\nNossa equipe já iniciou novas etapas técnicas para resolver o problema que impede alguns aparelhos de instalar uma atualização por cima da versão existente. Estamos revisando o processo de compilação e, principalmente, a assinatura digital do aplicativo, que é uma das causas prováveis do conflito apresentado pelo Android.\\n\\nTambém estamos preparando uma solução para que as próximas versões utilizem uma assinatura permanente e consistente. Essa etapa exige cuidado: precisamos garantir compatibilidade com a versão que já está instalada nos aparelhos.\\n\\nO trabalho está em andamento, mas ainda não concluímos os testes nem podemos confirmar que o problema foi resolvido. Assim que tivermos uma versão corrigida e validada, avisaremos por aqui.\\n\\nPedimos que não desinstale o aplicativo sem considerar que seus dados e configurações locais podem ser perdidos. Obrigado pela paciência e por continuar com a gente!\\n\\nEquipe Início Acessível."
+    },
+    {
       "id": "alerta-conflito-instalacao-atualizacao-20261202",
       "active": true,
       "title": "🚨🚨🚨 AVISO MUITO IMPORTANTE",
