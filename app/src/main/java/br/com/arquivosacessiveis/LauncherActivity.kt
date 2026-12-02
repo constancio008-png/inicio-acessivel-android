@@ -29,6 +29,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.view.ViewCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -44,6 +45,8 @@ class LauncherActivity : Activity() {
     private var latestNotes = ""
     private var latestDownloadUrl = ""
     private var updateStatus = "Ainda não consultado"
+    private var activeSection = "Início"
+    private val navigationTabs = linkedMapOf<String, View>()
     private val navy = Color.rgb(13, 31, 61)
     private val blue = Color.rgb(34, 100, 220)
     private val ink = Color.rgb(24, 37, 59)
@@ -60,6 +63,24 @@ class LauncherActivity : Activity() {
         buildShell()
         if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) showUpdates() else showHome()
         checkForUpdates(false)
+    }
+
+    private fun selectSection(section: String) {
+        activeSection = section
+        navigationTabs.forEach { (name, tab) ->
+            val selected = name == activeSection
+            tab.isSelected = selected
+            tab.contentDescription = "Aba $name, botão. " + if (selected) "Selecionada." else "Não selecionada."
+            ViewCompat.setStateDescription(tab, if (selected) "Selecionada" else "Não selecionada")
+        }
+    }
+
+    private fun setCurrentPane(title: String) {
+        ViewCompat.setAccessibilityPaneTitle(content, title)
+    }
+
+    private fun markHeading(view: View) {
+        if (Build.VERSION.SDK_INT >= 28) view.isAccessibilityHeading = true
     }
 
     private fun rounded(color: Int, radius: Float = 22f, stroke: Int = Color.TRANSPARENT): GradientDrawable =
@@ -121,7 +142,9 @@ class LauncherActivity : Activity() {
                         info.isClickable = true
                     }
                 }
+                ViewCompat.setStateDescription(this, if (item.second == activeSection) "Selecionada" else "Não selecionada")
                 setOnClickListener {
+                    selectSection(item.second)
                     playSoundEffect(SoundEffectConstants.CLICK)
                     item.third()
                 }
@@ -141,9 +164,11 @@ class LauncherActivity : Activity() {
                 setTextColor(ink)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
+            navigationTabs[item.second] = tab
             bar.addView(tab, LinearLayout.LayoutParams(0, dp(58), 1f))
         }
         root.addView(bar)
+        selectSection(activeSection)
     }
 
     private fun addHero(kicker: String, title: String, detail: String) {
@@ -168,6 +193,7 @@ class LauncherActivity : Activity() {
             setTypeface(null, Typeface.BOLD)
             setTextColor(white)
             setPadding(0, dp(9), 0, dp(7))
+            markHeading(this)
         })
         hero.addView(TextView(this).apply {
             text = detail
@@ -175,6 +201,7 @@ class LauncherActivity : Activity() {
             setTextColor(Color.rgb(229, 238, 255))
             setLineSpacing(dp(3).toFloat(), 1f)
         })
+        hero.contentDescription = "$kicker. $title. $detail"
         content.addView(hero, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(22)
         })
@@ -184,6 +211,7 @@ class LauncherActivity : Activity() {
         content.addView(TextView(this).apply {
             text = title
             textSize = 20f
+            markHeading(this)
             setTypeface(null, Typeface.BOLD)
             setTextColor(ink)
             setPadding(dp(2), dp(5), dp(2), dp(4))
@@ -208,6 +236,7 @@ class LauncherActivity : Activity() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             minimumHeight = dp(148)
             contentDescription = "$title. $detail. Botão para abrir esta área."
+            ViewCompat.setStateDescription(this, "Disponível")
             accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
@@ -275,7 +304,9 @@ class LauncherActivity : Activity() {
     }
 
     private fun showHome() {
+        selectSection("Início")
         content.removeAllViews()
+        setCurrentPane("Início")
         addHero(
             "Sua experiência Android",
             "Tudo no seu alcance.",
@@ -314,7 +345,9 @@ class LauncherActivity : Activity() {
     }
 
     private fun showDrawer() {
+        selectSection("Aplicativos")
         content.removeAllViews()
+        setCurrentPane("Aplicativos instalados")
         addHero("Biblioteca do aparelho", "Seus aplicativos.", "Pesquise pelo nome ou percorra a lista. Toque duas vezes no aplicativo desejado com o TalkBack para abri-lo.")
         sectionTitle("Todos os aplicativos")
         val search = EditText(this).apply {
@@ -359,7 +392,15 @@ class LauncherActivity : Activity() {
                     isClickable = true
                     isFocusable = true
                     isSoundEffectsEnabled = true
-                    contentDescription = "Abrir aplicativo $label"
+                    contentDescription = "Aplicativo $label. Instalado. Botão para abrir."
+                    ViewCompat.setStateDescription(this, "Instalado e disponível")
+                    accessibilityDelegate = object : View.AccessibilityDelegate() {
+                        override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                            super.onInitializeAccessibilityNodeInfo(host, info)
+                            info.className = Button::class.java.name
+                            info.isClickable = true
+                        }
+                    }
                     setOnClickListener {
                         playSoundEffect(SoundEffectConstants.CLICK)
                         packageManager.getLaunchIntentForPackage(info.packageName)?.let { startActivity(it) }
@@ -411,7 +452,9 @@ class LauncherActivity : Activity() {
     }
 
     private fun showAbout() {
+        selectSection("Início")
         content.removeAllViews()
+        setCurrentPane("Sobre o Início Acessível")
         addHero("Início Acessível", "Um launcher em evolução.", "Desenvolvido para tornar a navegação pelo Android mais clara e acessível.")
         sectionTitle("Versão instalada")
         addInfoCard("Versão ${installedVersionName()}", "Código de versão ${installedVersionCode()}")
@@ -445,7 +488,9 @@ class LauncherActivity : Activity() {
     }
 
     private fun showUpdates() {
+        selectSection("Atualizações")
         content.removeAllViews()
+        setCurrentPane("Central de atualizações")
         addHero("Central de software", "Atualizações.", "Veja a versão instalada, confira as novidades e procure uma versão mais recente.")
         sectionTitle("Estado do aplicativo")
         addInfoCard("Instalada: ${installedVersionName()}", "Código ${installedVersionCode()}")
@@ -473,6 +518,7 @@ class LauncherActivity : Activity() {
             setTextColor(white)
             background = rounded(blue, 16f)
             contentDescription = label
+            ViewCompat.setStateDescription(this, "Disponível. Ative para continuar.")
             isSoundEffectsEnabled = true
             setOnClickListener {
                 playSoundEffect(SoundEffectConstants.CLICK)
