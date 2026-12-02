@@ -1,4 +1,11 @@
 {
   "schemaVersion": 1,
-  "notices": []
+  "notices": [
+    {
+      "id": "teste-avisos-remotos-001",
+      "active": true,
+      "title": "Primeiro aviso remoto — teste",
+      "message": "Este é o primeiro aviso remoto oficial do Início Acessível! Estamos testando a comunicação entre o servidor e o aplicativo e a exibição desta caixa de diálogo. Se você está lendo esta mensagem, o aviso chegou ao seu aparelho. Toque em Entendi para confirmar."
+    }
+  ]
 }
