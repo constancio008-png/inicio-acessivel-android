@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "novidade-sandfly-companheiro-20261202",
+      "active": true,
+      "title": "Uma versão quentinha está saindo do forno!",
+      "message": "Ebaaa! Tem novidade sendo preparada por aqui! 😄🔥\\n\\nEstamos trabalhando em uma integração muito especial: o SandFly está chegando ao Início Acessível como aplicativo companheiro!\\n\\nE o que vem por aí? Uma área novinha dentro do Início Acessível para conhecer e acessar o SandFly, verificar se ele já está instalado, abrir o leitor quando estiver disponível e encontrar o caminho para baixar a versão oficial diretamente do projeto original.\\n\\nO SandFly é um leitor de telas de código aberto, cheio de possibilidades: gestos avançados, leitura contínua, recursos de navegação, sons, vibração, braille e muito mais. A ideia é aproximar essas ferramentas de quem usa o Início Acessível, sem esconder de onde o SandFly vem: ele continuará sendo um aplicativo independente, com seu desenvolvimento e suas atualizações oficiais.\\n\\nCalma que ainda estamos colocando tudo no lugar — não queremos servir o bolo antes de terminar de assar! 🍰😂 Essa novidade está em desenvolvimento e vamos liberar a experiência assim que estiver pronta e testada.\\n\\nFique de olho! Tem coisa boa saindo do forno. 💙\\n\\nEquipe Início Acessível. Toque em Entendi para fechar este aviso."
+    },
+    {
       "id": "boas-vindas-espaco-20261202",
       "active": true,
       "title": "Estamos muito felizes em receber vocês no nosso espaço",
