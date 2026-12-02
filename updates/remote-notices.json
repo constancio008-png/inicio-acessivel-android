@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "app": "br.com.arquivosacessiveis",
+  "notices": [
+    {
+      "id": "teste-remoto-201",
+      "active": true,
+      "title": "Teste de avisos remotos 2.0.1",
+      "message": "Boa notícia! Esta mensagem veio do novo manifesto exclusivo de avisos remotos do Início Acessível. Se esta caixa apareceu, a comunicação com o servidor e a exibição do aviso estão funcionando. Toque em Entendi para confirmar o recebimento."
+    }
+  ]
+}
