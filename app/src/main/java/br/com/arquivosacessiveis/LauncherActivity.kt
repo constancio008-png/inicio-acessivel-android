@@ -616,25 +616,35 @@ class LauncherActivity : ComponentActivity() {
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL(UPDATE_MANIFEST_URL).openConnection() as HttpURLConnection).apply {
+                // Evita que o CDN do GitHub entregue uma cópia antiga do manifesto.
+                val requestUrl = "$UPDATE_MANIFEST_URL?nocache=${System.currentTimeMillis()}"
+                connection = (URL(requestUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10000
                     readTimeout = 10000
                     requestMethod = "GET"
                     useCaches = false
+                    instanceFollowRedirects = true
                     setRequestProperty("Accept", "application/json")
-                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("Cache-Control", "no-cache, no-store")
                     setRequestProperty("Pragma", "no-cache")
+                    setRequestProperty("User-Agent", "InicioAcessivel-Android")
                 }
                 val responseCode = connection.responseCode
                 if (responseCode !in 200..299) error("HTTP $responseCode")
                 val json = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val manifest = JSONObject(json)
+                val remoteAppId = manifest.optString("appId", packageName)
+                require(remoteAppId == packageName) { "Manifesto pertence a outro aplicativo" }
                 val remoteCode = manifest.optLong("versionCode", 0L)
                 val remoteName = manifest.optString("versionName", "")
                 val remoteNotes = manifest.optString("changelog", "")
                 val remoteDownload = manifest.optString("downloadUrl", "")
                 val remoteSha256 = manifest.optString("sha256", "")
                 require(remoteCode > 0 && remoteName.isNotBlank()) { "Manifesto sem versão válida" }
+                android.util.Log.i(
+                    "InicioAcessivel",
+                    "Manifesto de atualização recebido: instalada=${installedVersionCode()}, servidor=$remoteCode ($remoteName)"
+                )
                 runOnUiThread {
                     latestVersionCode = remoteCode
                     latestVersionName = remoteName
@@ -651,15 +661,15 @@ class LauncherActivity : ComponentActivity() {
                         }
                         val alreadyOffered = prefs.getLong(KEY_LAST_OFFERED_VERSION, 0L) >= remoteCode
                         if (showFeedback || (isResumed && !alreadyOffered)) {
-                            prefs.edit().putLong(KEY_LAST_OFFERED_VERSION, remoteCode).apply()
-                            showUpdateDialog(remoteName, remoteNotes, remoteDownload, remoteSha256)
+                            showUpdateDialog(remoteName, remoteNotes, remoteDownload, remoteSha256, remoteCode)
                         }
                     } else if (showFeedback) {
                         Toast.makeText(this, "Você está usando a versão mais recente disponível.", Toast.LENGTH_LONG).show()
                         showUpdates()
                     }
                 }
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                android.util.Log.e("InicioAcessivel", "Falha ao consultar manifesto de atualizações", error)
                 runOnUiThread {
                     updateStatus = "Não foi possível conectar"
                     if (showFeedback) {
@@ -674,12 +684,21 @@ class LauncherActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun showUpdateDialog(version: String, notes: String, download: String, sha256: String) {
+    private fun showUpdateDialog(
+        version: String,
+        notes: String,
+        download: String,
+        sha256: String,
+        versionCode: Long
+    ) {
         AlertDialog.Builder(this)
             .setTitle("Nova versão disponível: $version")
             .setMessage(notes.ifBlank { "Uma nova versão do Início Acessível está pronta." })
             .setPositiveButton("Atualizar agora") { _, _ -> downloadUpdate(download, sha256, version) }
-            .setNegativeButton("Mais tarde", null)
+            .setNegativeButton("Mais tarde") { _, _ ->
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .edit().putLong(KEY_LAST_OFFERED_VERSION, versionCode).apply()
+            }
             .show()
     }
 
