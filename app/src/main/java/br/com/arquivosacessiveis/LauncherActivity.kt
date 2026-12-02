@@ -365,9 +365,9 @@ class LauncherActivity : ComponentActivity() {
         }
 
         val message = if (installed) {
-            "O SandFly já está instalado neste aparelho! Você pode abrir o leitor, ativar ou ajustar o serviço nas configurações de acessibilidade ou visitar o projeto original.\\n\\nO SandFly funciona como um leitor de telas independente e pode coexistir com o Início Acessível. Ative apenas um leitor de telas por vez para evitar duas vozes falando ao mesmo tempo."
+            "O SandFly já está instalado neste aparelho! Você pode abrir o leitor, ativar ou ajustar o serviço nas configurações de acessibilidade ou visitar o projeto original.\n\nO SandFly funciona como um leitor de telas independente e pode coexistir com o Início Acessível. Ative apenas um leitor de telas por vez para evitar duas vozes falando ao mesmo tempo."
         } else {
-            "O SandFly é um leitor de telas completo e de código aberto, com gestos avançados, leitura contínua, temas sonoros, vibração, braille, macros, scripts e vários recursos de navegação.\\n\\nA versão oficial para celular tem aproximadamente 223 MB. O download e a instalação são feitos pelo projeto original; o Início Acessível não incorpora nem modifica o APK do SandFly.\\n\\nDepois de instalar, volte aqui para abrir o leitor ou ativá-lo nas configurações de acessibilidade."
+            "O SandFly é um leitor de telas completo e de código aberto, com gestos avançados, leitura contínua, temas sonoros, vibração, braille, macros, scripts e vários recursos de navegação.\n\nA versão oficial para celular tem aproximadamente 223 MB. O download e a instalação são feitos pelo projeto original; o Início Acessível não incorpora nem modifica o APK do SandFly.\n\nDepois de instalar, volte aqui para abrir o leitor ou ativá-lo nas configurações de acessibilidade."
         }
 
         val builder = AlertDialog.Builder(this)
@@ -818,8 +818,8 @@ class LauncherActivity : ComponentActivity() {
                             runOnUiThread {
                                 progress.progress = percent
                                 progress.setMessage(
-                                    "${formatSize(received)} de ${if (total > 0) formatSize(total) else "tamanho desconhecido"}\\n" +
-                                    "Velocidade: ${formatSize(speed.toLong())}/s\\n" +
+                                    "${formatSize(received)} de ${if (total > 0) formatSize(total) else "tamanho desconhecido"}\n" +
+                                    "Velocidade: ${formatSize(speed.toLong())}/s\n" +
                                     "Tempo restante: ${if (remaining >= 0) "${remaining}s" else "calculando…"}"
                                 )
                             }
