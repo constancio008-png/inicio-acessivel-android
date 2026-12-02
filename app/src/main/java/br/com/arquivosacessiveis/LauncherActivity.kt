@@ -35,6 +35,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.NotificationCompat
 import androidx.core.view.ViewCompat
 import org.json.JSONObject
@@ -81,13 +83,13 @@ class LauncherActivity : Activity() {
         createUpdateChannel()
         buildShell()
         if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) showUpdates() else showHome()
-        checkForUpdates(false)
-        checkForNotices()
     }
 
     override fun onResume() {
         super.onResume()
         isResumed = true
+        checkForUpdates(false)
+        checkForNotices()
         updateHandler.removeCallbacks(updatePoll)
         updateHandler.postDelayed(updatePoll, UPDATE_POLL_INTERVAL)
     }
@@ -336,15 +338,21 @@ class LauncherActivity : Activity() {
         else -> "Abre $title"
     }
 
+    private fun addComposeHomeBanner() {
+        val composeView = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { ComposeHomeBanner() }
+        }
+        content.addView(composeView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(22)
+        })
+    }
+
     private fun showHome() {
         selectSection("Início")
         content.removeAllViews()
         setCurrentPane("Início")
-        addHero(
-            "Sua experiência Android",
-            "Tudo no seu alcance.",
-            "Um início organizado, com atalhos claros e controles preparados para navegação acessível."
-        )
+        addComposeHomeBanner()
         sectionTitle("Acesso rápido", "Escolha uma área para continuar.")
         addTileGrid(listOf(
             Triple("▦", "Aplicativos") { showDrawer() },
