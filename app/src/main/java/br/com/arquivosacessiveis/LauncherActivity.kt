@@ -710,10 +710,8 @@ class LauncherActivity : ComponentActivity() {
                             runOnUiThread {
                                 progress.progress = percent
                                 progress.setMessage(
-                                    "${formatSize(received)} de ${if (total > 0) formatSize(total) else "tamanho desconhecido"}
-" +
-                                    "Velocidade: ${formatSize(speed.toLong())}/s
-" +
+                                    "${formatSize(received)} de ${if (total > 0) formatSize(total) else "tamanho desconhecido"}\\n" +
+                                    "Velocidade: ${formatSize(speed.toLong())}/s\\n" +
                                     "Tempo restante: ${if (remaining >= 0) "${remaining}s" else "calculando…"}"
                                 )
                             }
