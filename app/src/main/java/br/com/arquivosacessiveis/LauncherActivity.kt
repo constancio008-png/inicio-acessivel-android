@@ -775,29 +775,39 @@ class LauncherActivity : ComponentActivity() {
         }
     }
 
+    @Volatile private var noticeCheckRunning = false
+
     private fun checkForNotices() {
+        if (noticeCheckRunning) return
+        noticeCheckRunning = true
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL(NOTICES_URL).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10000
-                    readTimeout = 10000
+                val requestUrl = "$NOTICES_URL?nocache=${System.currentTimeMillis()}"
+                connection = (URL(requestUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 15000
                     requestMethod = "GET"
                     useCaches = false
-                    setRequestProperty("Cache-Control", "no-cache")
+                    instanceFollowRedirects = true
+                    setRequestProperty("Cache-Control", "no-cache, no-store")
+                    setRequestProperty("Pragma", "no-cache")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "InicioAcessivel-Android")
                 }
-                if (connection.responseCode !in 200..299) return@Thread
-                val json = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                val response = connection.responseCode
+                if (response !in 200..299) return@Thread
+                val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val json = JSONObject(body)
                 val notices = json.optJSONArray("notices") ?: return@Thread
+                val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                 for (i in 0 until notices.length()) {
                     val notice = notices.optJSONObject(i) ?: continue
                     if (!notice.optBoolean("active", true)) continue
                     val id = notice.optString("id", "").trim()
-                    val title = notice.optString("title", "Aviso do Início Acessível")
+                    val title = notice.optString("title", "Aviso do Início Acessível").trim()
                     val message = notice.optString("message", "").trim()
-                    if (id.isBlank() || message.isBlank()) continue
-                    val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                    if (prefs.getBoolean("notice_seen_$id", false)) continue
+                    if (id.isBlank() || message.isBlank() || prefs.getBoolean("notice_seen_$id", false)) continue
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
                             AlertDialog.Builder(this)
@@ -812,10 +822,11 @@ class LauncherActivity : ComponentActivity() {
                     }
                     break
                 }
-            } catch (_: Exception) {
-                // Avisos são opcionais: falhas de rede não interrompem o launcher.
+            } catch (error: Exception) {
+                android.util.Log.e("InicioAcessivel", "Falha ao consultar manifesto remoto de avisos", error)
             } finally {
                 connection?.disconnect()
+                noticeCheckRunning = false
             }
         }.start()
     }
@@ -858,7 +869,7 @@ class LauncherActivity : ComponentActivity() {
         private const val EXTRA_OPEN_UPDATES = "open_updates"
         // Endpoint JSON público. Repositórios privados exigem autenticação e não podem ser consultados pelo APK.
         private const val NOTICES_URL =
-            "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/notices.json"
+            "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/remote-notices.json"
         private const val UPDATE_MANIFEST_URL =
             "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/latest.json"
     }
