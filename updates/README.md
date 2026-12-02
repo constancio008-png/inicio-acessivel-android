@@ -25,3 +25,31 @@ O aplicativo Android não deve conter tokens ou credenciais do GitHub. Por isso,
 ## Exemplo de manifesto
 
 O arquivo `latest.json` da branch é a fonte oficial e é atualizado pelo workflow após cada publicação.
+
+## Comunicados remotos
+
+O aplicativo consulta `notices.json` enquanto está aberto (a cada cinco minutos). Cada comunicado ativo aparece em uma janela acessível e só deixa de ser exibido naquele aparelho depois que a pessoa ativa **Entendi**.
+
+Formato:
+
+```json
+{
+  "schemaVersion": 1,
+  "notices": [
+    {
+      "id": "manutencao-2026-12",
+      "title": "Comunicado importante",
+      "message": "Texto do comunicado.",
+      "active": true
+    }
+  ]
+}
+```
+
+Use um `id` novo para cada comunicado. Para retirar um aviso, altere `active` para `false` ou remova-o da lista. O aplicativo não mostra o mesmo `id` novamente depois da confirmação.
+
+## Atualizador integrado
+
+Quando há uma versão superior, o aplicativo oferece o download dentro da própria interface. O progresso apresenta quantidade recebida, velocidade aproximada e tempo restante; antes de abrir o instalador do Android, o APK é validado pelo SHA-256 do manifesto. A instalação continua exigindo a confirmação do Android e a autorização de instalação de fontes desconhecidas, quando aplicável.
+
+A consulta automática ocorre enquanto o launcher está em primeiro plano. Para notificações em tempo real com o aplicativo totalmente fechado, será necessário integrar um serviço push como Firebase Cloud Messaging.
