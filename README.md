@@ -38,3 +38,8 @@ Esta versão incrementa o código para 13 e mantém o mesmo identificador do apl
 ## Compilação
 
 O workflow `.github/workflows/android.yml` compila o APK de depuração na branch `main`, guarda o artefato quando a cota permite e publica o APK numa GitHub Release. O APK de depuração é destinado a testes e não equivale a uma versão final assinada para distribuição ampla.
+
+
+## Início Acessível 2.0.1 Beta
+
+Esta versão usa um manifesto exclusivo de avisos remotos em `updates/remote-notices.json`, separado do manifesto de atualizações `updates/latest.json`. A consulta de avisos ignora cache HTTP e registra falhas no Logcat para facilitar o diagnóstico.
