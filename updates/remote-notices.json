@@ -3,8 +3,14 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
-      "id": "novidade-sandfly-companheiro-20261202",
+      "id": "versao-203-beta-disponivel-20261202",
       "active": true,
+      "title": "A novidade saiu do forno! 🎉",
+      "message": "Ebaaa! Temos uma nova versão disponível! 😄💙\n\nO Início Acessível 2.0.3 Beta já foi lançado! A novidade que estava sendo preparada saiu do forno e agora você já pode atualizar o aplicativo.\n\nEsta versão traz uma área dedicada ao SandFly, um leitor de telas independente e de código aberto. Por ela, você pode conferir se o SandFly está instalado, abrir o aplicativo quando disponível, acessar as configurações de acessibilidade e encontrar o download oficial do projeto.\n\nO SandFly continua sendo desenvolvido e atualizado pelos seus próprios responsáveis. O Início Acessível funciona como um aplicativo companheiro para facilitar o acesso a ele.\n\nPara atualizar o Início Acessível, acesse a aba Atualizações ou, se preferir, baixe o APK diretamente pelo repositório oficial no GitHub.\n\nObrigado por acompanhar nosso trabalho e fazer parte dessa evolução! Agora sim, pode servir o bolo! 🍰😂\n\nEquipe Início Acessível. Toque em Entendi para fechar este aviso."
+    },
+    {
+      "id": "novidade-sandfly-companheiro-20261202",
+      "active": false,
       "title": "Uma versão quentinha está saindo do forno!",
       "message": "Ebaaa! Tem novidade sendo preparada por aqui! 😄🔥\\n\\nEstamos trabalhando em uma integração muito especial: o SandFly está chegando ao Início Acessível como aplicativo companheiro!\\n\\nE o que vem por aí? Uma área novinha dentro do Início Acessível para conhecer e acessar o SandFly, verificar se ele já está instalado, abrir o leitor quando estiver disponível e encontrar o caminho para baixar a versão oficial diretamente do projeto original.\\n\\nO SandFly é um leitor de telas de código aberto, cheio de possibilidades: gestos avançados, leitura contínua, recursos de navegação, sons, vibração, braille e muito mais. A ideia é aproximar essas ferramentas de quem usa o Início Acessível, sem esconder de onde o SandFly vem: ele continuará sendo um aplicativo independente, com seu desenvolvimento e suas atualizações oficiais.\\n\\nCalma que ainda estamos colocando tudo no lugar — não queremos servir o bolo antes de terminar de assar! 🍰😂 Essa novidade está em desenvolvimento e vamos liberar a experiência assim que estiver pronta e testada.\\n\\nFique de olho! Tem coisa boa saindo do forno. 💙\\n\\nEquipe Início Acessível. Toque em Entendi para fechar este aviso."
     },
