@@ -1,6 +1,5 @@
 package br.com.arquivosacessiveis
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -36,6 +35,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.compose.ui.platform.ComposeView
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.NotificationCompat
 import androidx.core.view.ViewCompat
@@ -45,7 +45,7 @@ import java.net.URL
 import java.util.Locale
 
 /** Início Acessível — launcher Android nativo, com alvos grandes e rótulos para TalkBack. */
-class LauncherActivity : Activity() {
+class LauncherActivity : ComponentActivity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private var installedApps: List<ApplicationInfo> = emptyList()
