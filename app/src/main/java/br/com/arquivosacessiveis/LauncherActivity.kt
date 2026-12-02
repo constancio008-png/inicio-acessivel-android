@@ -626,10 +626,14 @@ class LauncherActivity : ComponentActivity() {
                     latestSha256 = remoteSha256
                     updateStatus = "Conectado"
                     if (remoteCode > installedVersionCode() && remoteDownload.startsWith("https://")) {
-                        publishUpdateNotification(remoteName, remoteNotes)
                         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                        val alreadyNotified = prefs.getLong(KEY_LAST_NOTIFIED_VERSION, 0L) >= remoteCode
+                        if (!alreadyNotified) {
+                            publishUpdateNotification(remoteName, remoteNotes)
+                            prefs.edit().putLong(KEY_LAST_NOTIFIED_VERSION, remoteCode).apply()
+                        }
                         val alreadyOffered = prefs.getLong(KEY_LAST_OFFERED_VERSION, 0L) >= remoteCode
-                        if ((showFeedback || isResumed) && !alreadyOffered) {
+                        if (showFeedback || (isResumed && !alreadyOffered)) {
                             prefs.edit().putLong(KEY_LAST_OFFERED_VERSION, remoteCode).apply()
                             showUpdateDialog(remoteName, remoteNotes, remoteDownload, remoteSha256)
                         }
