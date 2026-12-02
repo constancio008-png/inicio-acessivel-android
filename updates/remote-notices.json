@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "conquista-assinatura-nova-etapa-20261202",
+      "active": true,
+      "title": "🎉🚀 GALERAAAA, TEMOS AVANÇO! 🔐🥳",
+      "message": "🎉🎉 PODE COMEMORAR, GALERA!!! 😂🥳\\n\\nDepois de séculos, milhares de cafés imaginários, algumas dores de cabeça e uma quantidade suspeita de botões de copiar... CONSEGUIMOS AVANÇAR MAIS UMA ETAPA! 🔐🚀\\n\\nAs quatro informações necessárias para a assinatura permanente foram cadastradas no ambiente de compilação. Agora estamos colocando o processo à prova: o sistema vai tentar localizar a chave, validar o arquivo e conferir a assinatura do APK.\\n\\nAinda não é hora de soltar fogos pela atualização pronta — primeiro precisamos passar pelos testes e confirmar que a assinatura está certinha. Mas essa etapa é uma conquista enorme e deixa o projeto muito mais perto de uma solução definitiva para as atualizações! 💙\\n\\nObrigado por esperar, acompanhar e não abandonar a gente nessa novela tecnológica. KKKK. A equipe está trabalhando, e agora a próxima fase é testar tudo de verdade! 🥳\\n\\nEquipe Início Acessível."
+    },
+    {
       "id": "nova-identidade-arthur-rt-technology-group-20261202",
       "active": true,
       "title": "🎉🎊 Uma nova identidade. Uma transformação gigantesca! 🚀",
