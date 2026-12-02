@@ -777,6 +777,7 @@ class LauncherActivity : ComponentActivity() {
 
     @Volatile private var noticeCheckRunning = false
 
+    // Build 2.0.1: manifesto remoto dedicado, sem cache
     private fun checkForNotices() {
         if (noticeCheckRunning) return
         noticeCheckRunning = true
