@@ -351,6 +351,61 @@ class LauncherActivity : ComponentActivity() {
         else -> "Abre $title"
     }
 
+    /**
+     * SandFly is distributed as a separate accessibility service with its own package and
+     * signing key. Keep it separate from the launcher so its updates and service remain intact.
+     */
+    private fun showSandFlyOptions() {
+        val packageNameSandFly = "io.github.aaron_gh.sandfly"
+        val installed = try {
+            packageManager.getPackageInfo(packageNameSandFly, 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
+        val message = if (installed) {
+            "O SandFly já está instalado neste aparelho! Você pode abrir o leitor, ativar ou ajustar o serviço nas configurações de acessibilidade ou visitar o projeto original.\\n\\nO SandFly funciona como um leitor de telas independente e pode coexistir com o Início Acessível. Ative apenas um leitor de telas por vez para evitar duas vozes falando ao mesmo tempo."
+        } else {
+            "O SandFly é um leitor de telas completo e de código aberto, com gestos avançados, leitura contínua, temas sonoros, vibração, braille, macros, scripts e vários recursos de navegação.\\n\\nA versão oficial para celular tem aproximadamente 223 MB. O download e a instalação são feitos pelo projeto original; o Início Acessível não incorpora nem modifica o APK do SandFly.\\n\\nDepois de instalar, volte aqui para abrir o leitor ou ativá-lo nas configurações de acessibilidade."
+        }
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle("SandFly — leitor de telas")
+            .setMessage(message)
+            .setNegativeButton("Configurar acessibilidade") { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Não foi possível abrir as configurações de acessibilidade.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNeutralButton("Ver código-fonte") { _, _ ->
+                openExternalUrl("https://github.com/aaron-gh/SandFly")
+            }
+
+        if (installed) {
+            builder.setPositiveButton("Abrir SandFly") { _, _ ->
+                val launch = packageManager.getLaunchIntentForPackage(packageNameSandFly)
+                if (launch != null) startActivity(launch)
+                else Toast.makeText(this, "SandFly está instalado, mas não foi possível abrir sua tela inicial.", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            builder.setPositiveButton("Baixar SandFly oficial") { _, _ ->
+                openExternalUrl("https://github.com/aaron-gh/SandFly/releases/download/v0.8.0/sandfly.apk")
+            }
+        }
+        builder.show()
+    }
+
+    private fun openExternalUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Não foi possível abrir o link. Visite github.com/aaron-gh/SandFly.", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun addComposeHomeBanner() {
         val composeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -374,6 +429,10 @@ class LauncherActivity : ComponentActivity() {
             Triple("◉", "Acessibilidade") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
             Triple("⚙", "Configurações") { startActivity(Intent(Settings.ACTION_SETTINGS)) },
             Triple("ⓘ", "Sobre o launcher") { showAbout() }
+        ))
+        sectionTitle("Leitor de telas avançado", "Conheça e gerencie a integração com o SandFly.")
+        addTileGrid(listOf(
+            Triple("✦", "SandFly") { showSandFlyOptions() }
         ))
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
