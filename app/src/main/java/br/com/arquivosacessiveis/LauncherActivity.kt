@@ -5,6 +5,13 @@ import android.app.AlertDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import java.security.MessageDigest
+import java.io.FileOutputStream
+import java.io.File
+import androidx.core.content.FileProvider
+import android.os.Looper
+import android.os.Handler
+import android.app.ProgressDialog
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -44,6 +51,18 @@ class LauncherActivity : Activity() {
     private var latestVersionCode = 0L
     private var latestNotes = ""
     private var latestDownloadUrl = ""
+    private var latestSha256 = ""
+    private var isResumed = false
+    private val updateHandler = Handler(Looper.getMainLooper())
+    private val updatePoll = object : Runnable {
+        override fun run() {
+            if (isResumed) {
+                checkForUpdates(false)
+                checkForNotices()
+                updateHandler.postDelayed(this, UPDATE_POLL_INTERVAL)
+            }
+        }
+    }
     private var updateStatus = "Ainda não consultado"
     private var activeSection = "Início"
     private val navigationTabs = linkedMapOf<String, View>()
@@ -63,6 +82,20 @@ class LauncherActivity : Activity() {
         buildShell()
         if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) showUpdates() else showHome()
         checkForUpdates(false)
+        checkForNotices()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isResumed = true
+        updateHandler.removeCallbacks(updatePoll)
+        updateHandler.postDelayed(updatePoll, UPDATE_POLL_INTERVAL)
+    }
+
+    override fun onPause() {
+        isResumed = false
+        updateHandler.removeCallbacks(updatePoll)
+        super.onPause()
     }
 
     private fun selectSection(section: String) {
@@ -575,16 +608,23 @@ class LauncherActivity : Activity() {
                 val remoteName = manifest.optString("versionName", "")
                 val remoteNotes = manifest.optString("changelog", "")
                 val remoteDownload = manifest.optString("downloadUrl", "")
+                val remoteSha256 = manifest.optString("sha256", "")
                 require(remoteCode > 0 && remoteName.isNotBlank()) { "Manifesto sem versão válida" }
                 runOnUiThread {
                     latestVersionCode = remoteCode
                     latestVersionName = remoteName
                     latestNotes = remoteNotes
                     latestDownloadUrl = remoteDownload
+                    latestSha256 = remoteSha256
                     updateStatus = "Conectado"
                     if (remoteCode > installedVersionCode() && remoteDownload.startsWith("https://")) {
                         publishUpdateNotification(remoteName, remoteNotes)
-                        if (showFeedback) showUpdateDialog(remoteName, remoteNotes, remoteDownload)
+                        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                        val alreadyOffered = prefs.getLong(KEY_LAST_OFFERED_VERSION, 0L) >= remoteCode
+                        if ((showFeedback || isResumed) && !alreadyOffered) {
+                            prefs.edit().putLong(KEY_LAST_OFFERED_VERSION, remoteCode).apply()
+                            showUpdateDialog(remoteName, remoteNotes, remoteDownload, remoteSha256)
+                        }
                     } else if (showFeedback) {
                         Toast.makeText(this, "Você está usando a versão mais recente disponível.", Toast.LENGTH_LONG).show()
                         showUpdates()
@@ -604,21 +644,159 @@ class LauncherActivity : Activity() {
         }.start()
     }
 
-    private fun showUpdateDialog(version: String, notes: String, download: String) {
+    private fun showUpdateDialog(version: String, notes: String, download: String, sha256: String) {
         AlertDialog.Builder(this)
             .setTitle("Nova versão disponível: $version")
             .setMessage(notes.ifBlank { "Uma nova versão do Início Acessível está pronta." })
-            .setPositiveButton("Baixar atualização") { _, _ -> openDownload(download) }
+            .setPositiveButton("Atualizar agora") { _, _ -> downloadUpdate(download, sha256, version) }
             .setNegativeButton("Mais tarde", null)
             .show()
     }
 
-    private fun openDownload(download: String) {
+    private fun downloadUpdate(download: String, expectedSha256: String, version: String) {
         if (!download.startsWith("https://")) {
-            Toast.makeText(this, "O endereço de download ainda não foi configurado.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "O endereço de download não é seguro ou está inválido.", Toast.LENGTH_LONG).show()
             return
         }
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(download)))
+        val progress = ProgressDialog(this).apply {
+            setTitle("Baixando Início Acessível")
+            setMessage("Preparando download…")
+            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
+            setCancelable(false)
+            max = 100
+            progress = 0
+            show()
+        }
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(download).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    instanceFollowRedirects = true
+                    requestMethod = "GET"
+                }
+                if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
+                val total = connection.contentLengthLong
+                val apk = File(cacheDir, "inicio-acessivel-update.apk")
+                val digest = MessageDigest.getInstance("SHA-256")
+                var received = 0L
+                val started = System.currentTimeMillis()
+                connection.inputStream.buffered().use { input ->
+                    FileOutputStream(apk).use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            digest.update(buffer, 0, count)
+                            received += count
+                            val elapsed = ((System.currentTimeMillis() - started).coerceAtLeast(1)) / 1000.0
+                            val speed = received / elapsed
+                            val remaining = if (total > 0 && speed > 0) ((total - received) / speed).toLong() else -1L
+                            val percent = if (total > 0) ((received * 100) / total).toInt().coerceIn(0, 100) else 0
+                            runOnUiThread {
+                                progress.progress = percent
+                                progress.setMessage(
+                                    "${formatSize(received)} de ${if (total > 0) formatSize(total) else "tamanho desconhecido"}\n" +
+                                    "Velocidade: ${formatSize(speed.toLong())}/s\n" +
+                                    "Tempo restante: ${if (remaining >= 0) "${remaining}s" else "calculando…"}"
+                                )
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+                val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+                if (expectedSha256.isNotBlank() && !actualHash.equals(expectedSha256, true)) {
+                    apk.delete()
+                    error("A verificação de integridade SHA-256 falhou")
+                }
+                runOnUiThread {
+                    progress.dismiss()
+                    installDownloadedApk(apk, version)
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    progress.dismiss()
+                    AlertDialog.Builder(this)
+                        .setTitle("Falha no download")
+                        .setMessage(error.message ?: "Não foi possível baixar a atualização.")
+                        .setPositiveButton("Tentar novamente") { _, _ -> downloadUpdate(download, expectedSha256, version) }
+                        .setNegativeButton("Fechar", null)
+                        .show()
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun installDownloadedApk(apk: File, version: String) {
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(this)
+                .setTitle("Permitir instalação")
+                .setMessage("Autorize o Início Acessível a instalar a atualização nas configurações do Android.")
+                .setPositiveButton("Abrir configurações") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+            val install = Intent(Intent.ACTION_INSTALL_PACKAGE).setData(uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(install)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Não foi possível abrir o instalador do Android.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun checkForNotices() {
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(NOTICES_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    requestMethod = "GET"
+                    useCaches = false
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                if (connection.responseCode !in 200..299) return@Thread
+                val json = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                val notices = json.optJSONArray("notices") ?: return@Thread
+                for (i in 0 until notices.length()) {
+                    val notice = notices.optJSONObject(i) ?: continue
+                    if (!notice.optBoolean("active", true)) continue
+                    val id = notice.optString("id", "").trim()
+                    val title = notice.optString("title", "Aviso do Início Acessível")
+                    val message = notice.optString("message", "").trim()
+                    if (id.isBlank() || message.isBlank()) continue
+                    val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    if (prefs.getBoolean("notice_seen_$id", false)) continue
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            AlertDialog.Builder(this)
+                                .setTitle(title)
+                                .setMessage(message)
+                                .setCancelable(false)
+                                .setPositiveButton("Entendi") { _, _ ->
+                                    prefs.edit().putBoolean("notice_seen_$id", true).apply()
+                                }
+                                .show()
+                        }
+                    }
+                    break
+                }
+            } catch (_: Exception) {
+                // Avisos são opcionais: falhas de rede não interrompem o launcher.
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun publishUpdateNotification(version: String, notes: String) {
@@ -652,8 +830,13 @@ class LauncherActivity : Activity() {
         private const val UPDATE_CHANNEL_ID = "launcher_updates"
         private const val UPDATE_NOTIFICATION_ID = 411
         private const val REQUEST_NOTIFICATIONS = 410
+        private const val PREFS_NAME = "inicio_acessivel_remote"
+        private const val KEY_LAST_OFFERED_VERSION = "last_offered_version"
+        private const val UPDATE_POLL_INTERVAL = 5 * 60 * 1000L
         private const val EXTRA_OPEN_UPDATES = "open_updates"
         // Endpoint JSON público. Repositórios privados exigem autenticação e não podem ser consultados pelo APK.
+        private const val NOTICES_URL =
+            "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/notices.json"
         private const val UPDATE_MANIFEST_URL =
             "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/latest.json"
     }
