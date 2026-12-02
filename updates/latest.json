@@ -8,5 +8,5 @@
   "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-28",
   "sha256": "ac180dfb52f41de86efdefe0df440ab951139b9a8704ff140123c74d0947922c",
   "publishedAt": "2026-12-02T19:21:51Z",
-  "changelog": "Versão 1.3 — Acessibilidade avançada: melhorias na semântica para leitores de tela, anúncio dos estados dos itens, identificação de painéis e títulos, navegação com indicação de seção selecionada e descrições mais claras dos controles."
+  "changelog": "Início Acessível 2.0 Beta: avisos remotos exibidos em caixas de diálogo com confirmação “Entendi”; verificação automática de atualizações enquanto o aplicativo está em uso; aviso de nova versão com opção de atualizar; download integrado do APK com progresso, velocidade, estimativa de tempo e verificação SHA-256; primeira etapa da migração visual para Jetpack Compose. A versão instalada e os arquivos pessoais são preservados durante a atualização."
 }
