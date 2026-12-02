@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 12,
-  "versionName": "1.2 Oreo Dançante",
+  "versionCode": 13,
+  "versionName": "1.3 Acessibilidade Avançada",
   "minimumSupportedVersionCode": 11,
   "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-13/Inicio-Acessivel.apk",
   "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-13",
   "sha256": "4eaeed2c2919de3f1e7ee96ce1f1b21694ef09f869b6b0aa0d441af6773b2ef9",
   "publishedAt": "2026-12-02T18:31:40Z",
-  "changelog": "Edição Oreo Dançante: gerenciador de arquivos reorganizado, ferramentas agrupadas, botões com rótulos claros para TalkBack, feedback sonoro e proteção contra fala duplicada quando outro leitor de telas está ativo. Canal público de atualizações com publicação automática corrigida."
+  "changelog": "Versão 1.3 — Acessibilidade avançada: melhorias na semântica para leitores de tela, anúncio dos estados dos itens, identificação de painéis e títulos, navegação com indicação de seção selecionada e descrições mais claras dos controles."
 }
