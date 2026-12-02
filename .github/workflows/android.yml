@@ -38,8 +38,10 @@ jobs:
       - name: Preparar APK com nome e versão
         run: |
           VERSION=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d '"' -f 2)
+          VERSION_CODE=$(grep -o 'versionCode = [0-9]*' app/build.gradle.kts | awk '{print $3}')
           mkdir -p release
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/debug/app-debug.apk "release/Inicio-Acessivel-v${VERSION}-beta.${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "release/Inicio-Acessivel.apk"
           sha256sum release/Inicio-Acessivel.apk | cut -d ' ' -f 1 > release/Inicio-Acessivel.apk.sha256
@@ -74,8 +76,8 @@ jobs:
           DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/build-${GITHUB_RUN_NUMBER}/Inicio-Acessivel.apk"
           RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/build-${GITHUB_RUN_NUMBER}"
           SHA256=$(cat release/Inicio-Acessivel.apk.sha256)
-          jq --arg download "$DOWNLOAD_URL" --arg release "$RELEASE_URL" --arg sha "$SHA256" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '.downloadUrl=$download | .releaseNotesUrl=$release | .sha256=$sha | .publishedAt=$date' \
+          jq --arg download "$DOWNLOAD_URL" --arg release "$RELEASE_URL" --arg sha "$SHA256" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg name "$VERSION" --argjson code "$VERSION_CODE" \
+            '.versionCode=$code | .versionName=$name | .downloadUrl=$download | .releaseNotesUrl=$release | .sha256=$sha | .publishedAt=$date' \
             updates/latest.json > updates/latest.tmp
           mv updates/latest.tmp /tmp/latest.json
           git config user.name "github-actions[bot]"
