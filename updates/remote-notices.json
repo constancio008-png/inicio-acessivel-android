@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "alerta-conflito-instalacao-atualizacao-20261202",
+      "active": true,
+      "title": "🚨🚨🚨 AVISO MUITO IMPORTANTE",
+      "message": "🚨🚨🚨 ATENÇÃO! Estamos trabalhando para corrigir um problema importante na atualização do Início Acessível.\n\nEm alguns aparelhos, ao tentar instalar uma nova versão por cima da que já está instalada, o Android apresenta a mensagem de que o pacote entra em conflito com outro pacote existente e não permite concluir a instalação.\n\nSabemos que isso é inconveniente e pode obrigar o usuário a desinstalar a versão anterior antes de instalar a nova. Estamos investigando a causa e trabalhando em uma correção para que as próximas atualizações possam ser instaladas normalmente, sem precisar remover o aplicativo.\n\nEnquanto a correção não é disponibilizada, não desinstale o aplicativo sem antes considerar que os dados e configurações locais podem ser perdidos. Acompanhe os próximos comunicados e as instruções de atualização.\n\nPedimos desculpas pelo transtorno e agradecemos muito a paciência. Estamos tratando esse problema com prioridade.\n\nEquipe Início Acessível. Toque em Entendi para fechar este aviso."
+    },
+    {
       "id": "versao-203-beta-disponivel-20261202",
       "active": true,
       "title": "A novidade saiu do forno! 🎉",
