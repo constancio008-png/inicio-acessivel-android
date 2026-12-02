@@ -28,7 +28,7 @@
     },
     {
       "id": "comunicado-download-20261202",
-      "active": true,
+      "active": false,
       "title": "Comunicado importante sobre atualizações",
       "message": "Estamos trabalhando para corrigir um problema no processo de atualização: em alguns aparelhos, o APK baixado pelo aplicativo não está sendo localizado facilmente e o instalador do Android não abre como deveria. Nossa equipe já está investigando e uma nova versão corrigida será disponibilizada em breve. Enquanto isso, recomendamos baixar a atualização diretamente pelo repositório oficial do Início Acessível no GitHub. Abra o repositório, entre em Releases e baixe o arquivo Inicio-Acessivel.apk. Obrigado pela paciência! Toque em Entendi para confirmar."
     },
