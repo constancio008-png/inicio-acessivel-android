@@ -56,12 +56,22 @@ class LauncherActivity : ComponentActivity() {
     private var latestSha256 = ""
     private var isResumed = false
     private val updateHandler = Handler(Looper.getMainLooper())
+    private val noticeHandler = Handler(Looper.getMainLooper())
+
+    // Cada manifesto tem seu próprio ciclo de consulta.
     private val updatePoll = object : Runnable {
         override fun run() {
             if (isResumed) {
                 checkForUpdates(false)
-                checkForNotices()
                 updateHandler.postDelayed(this, UPDATE_POLL_INTERVAL)
+            }
+        }
+    }
+    private val noticePoll = object : Runnable {
+        override fun run() {
+            if (isResumed) {
+                checkForNotices()
+                noticeHandler.postDelayed(this, NOTICE_POLL_INTERVAL)
             }
         }
     }
@@ -88,15 +98,18 @@ class LauncherActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isResumed = true
+        updateHandler.removeCallbacks(updatePoll)
+        noticeHandler.removeCallbacks(noticePoll)
         checkForUpdates(false)
         checkForNotices()
-        updateHandler.removeCallbacks(updatePoll)
         updateHandler.postDelayed(updatePoll, UPDATE_POLL_INTERVAL)
+        noticeHandler.postDelayed(noticePoll, NOTICE_POLL_INTERVAL)
     }
 
     override fun onPause() {
         isResumed = false
         updateHandler.removeCallbacks(updatePoll)
+        noticeHandler.removeCallbacks(noticePoll)
         super.onPause()
     }
 
@@ -595,7 +608,11 @@ class LauncherActivity : ComponentActivity() {
         }
     }
 
+    @Volatile private var updateCheckRunning = false
+
     private fun checkForUpdates(showFeedback: Boolean) {
+        if (updateCheckRunning) return
+        updateCheckRunning = true
         Thread {
             var connection: HttpURLConnection? = null
             try {
@@ -652,6 +669,7 @@ class LauncherActivity : ComponentActivity() {
                 }
             } finally {
                 connection?.disconnect()
+                updateCheckRunning = false
             }
         }.start()
     }
@@ -866,7 +884,9 @@ class LauncherActivity : ComponentActivity() {
         private const val PREFS_NAME = "inicio_acessivel_remote"
         private const val KEY_LAST_OFFERED_VERSION = "last_offered_version"
         private const val KEY_LAST_NOTIFIED_VERSION = "last_notified_version"
-        private const val UPDATE_POLL_INTERVAL = 5 * 60 * 1000L
+        // Avisos podem chegar rapidamente; atualizações de versão mudam com bem menos frequência.
+        private const val NOTICE_POLL_INTERVAL = 60 * 1000L
+        private const val UPDATE_POLL_INTERVAL = 30 * 60 * 1000L
         private const val EXTRA_OPEN_UPDATES = "open_updates"
         // Endpoint JSON público. Repositórios privados exigem autenticação e não podem ser consultados pelo APK.
         private const val NOTICES_URL =
