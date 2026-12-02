@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "plano-assinatura-permanente-20261202",
+      "active": true,
+      "title": "🔐 Nova etapa: assinatura permanente do aplicativo",
+      "message": "Temos um novo plano para tentar resolver o problema de atualização! 💙\n\nEstamos preparando uma mudança no processo de compilação do Início Acessível. A proposta é utilizar as ferramentas oficiais do Android SDK e do Java dentro do GitHub Actions para criar uma chave de assinatura exclusiva e permanente para o aplicativo.\n\nDepois de criada, essa chave deverá ser guardada de forma segura e reutilizada nas próximas compilações. Assim, os APKs futuros poderão manter a mesma identidade digital, em vez de receber uma assinatura diferente a cada atualização.\n\nEssa mudança pode ajudar a resolver o conflito que impede alguns aparelhos de instalar uma versão por cima da outra. Porém, ainda precisamos implementar e testar o processo, além de verificar a compatibilidade com as versões já instaladas. Portanto, ainda não é uma correção confirmada.\n\nNão desinstale o aplicativo por enquanto sem considerar que seus dados e configurações locais podem ser perdidos. Avisaremos quando tivermos resultados dos testes e uma versão validada.\n\nObrigado por acompanhar o projeto e pela paciência! Estamos trabalhando para tornar as próximas atualizações mais confiáveis. 💙\n\nEquipe Início Acessível."
+    },
+    {
       "id": "andamento-correcao-assinatura-20261202",
       "active": true,
       "title": "🛠️ Atualização sobre a correção do problema",
