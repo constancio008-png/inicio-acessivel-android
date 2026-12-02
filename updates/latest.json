@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 13,
-  "versionName": "1.3 Acessibilidade Avançada",
+  "versionCode": 14,
+  "versionName": "2.0 Beta",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-13/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-13",
-  "sha256": "4eaeed2c2919de3f1e7ee96ce1f1b21694ef09f869b6b0aa0d441af6773b2ef9",
-  "publishedAt": "2026-12-02T18:31:40Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-28/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-28",
+  "sha256": "ac180dfb52f41de86efdefe0df440ab951139b9a8704ff140123c74d0947922c",
+  "publishedAt": "2026-12-02T19:21:51Z",
   "changelog": "Versão 1.3 — Acessibilidade avançada: melhorias na semântica para leitores de tela, anúncio dos estados dos itens, identificação de painéis e títulos, navegação com indicação de seção selecionada e descrições mais claras dos controles."
 }
