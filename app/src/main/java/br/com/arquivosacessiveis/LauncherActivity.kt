@@ -840,6 +840,7 @@ class LauncherActivity : ComponentActivity() {
         private const val REQUEST_NOTIFICATIONS = 410
         private const val PREFS_NAME = "inicio_acessivel_remote"
         private const val KEY_LAST_OFFERED_VERSION = "last_offered_version"
+        private const val KEY_LAST_NOTIFIED_VERSION = "last_notified_version"
         private const val UPDATE_POLL_INTERVAL = 5 * 60 * 1000L
         private const val EXTRA_OPEN_UPDATES = "open_updates"
         // Endpoint JSON público. Repositórios privados exigem autenticação e não podem ser consultados pelo APK.
