@@ -4,9 +4,9 @@
   "versionCode": 12,
   "versionName": "1.2 Oreo Dançante",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-9/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-9",
-  "sha256": "b25858d119ba4853ac135e21134ecb00e559f133eed81df3fc42c375f177b67f",
-  "publishedAt": "2026-11-28T01:33:58Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-10/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-10",
+  "sha256": "181e74f507c1c296a99646916bf484a731b8232d5dfbbd51dd30bc2c13d86e46",
+  "publishedAt": "2026-12-02T18:26:24Z",
   "changelog": "Edição Oreo Dançante: gerenciador de arquivos reorganizado, ferramentas agrupadas, botões com rótulos claros para TalkBack, feedback sonoro e proteção contra fala duplicada quando outro leitor de telas está ativo. Canal público de atualizações com publicação automática corrigida."
 }
