@@ -710,8 +710,10 @@ class LauncherActivity : ComponentActivity() {
                             runOnUiThread {
                                 progress.progress = percent
                                 progress.setMessage(
-                                    "${formatSize(received)} de ${if (total > 0) formatSize(total) else "tamanho desconhecido"}\n" +
-                                    "Velocidade: ${formatSize(speed.toLong())}/s\n" +
+                                    "${formatSize(received)} de ${if (total > 0) formatSize(total) else "tamanho desconhecido"}
+" +
+                                    "Velocidade: ${formatSize(speed.toLong())}/s
+" +
                                     "Tempo restante: ${if (remaining >= 0) "${remaining}s" else "calculando…"}"
                                 )
                             }
@@ -744,7 +746,16 @@ class LauncherActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun formatSize(bytes: Long): String {\n        if (bytes < 1024L) return "$bytes B"\n        val units = arrayOf("KB", "MB", "GB", "TB")\n        var value = bytes.toDouble()\n        var unit = -1\n        do { value /= 1024.0; unit++ } while (value >= 1024.0 && unit < units.lastIndex)\n        return String.format(Locale.US, "%.1f %s", value, units[unit])\n    }\n\n    private fun installDownloadedApk(apk: File, version: String) {
+    private fun formatSize(bytes: Long): String {
+        if (bytes < 1024L) return "$bytes B"
+        val units = arrayOf("KB", "MB", "GB", "TB")
+        var value = bytes.toDouble()
+        var unit = -1
+        do { value /= 1024.0; unit++ } while (value >= 1024.0 && unit < units.lastIndex)
+        return String.format(Locale.US, "%.1f %s", value, units[unit])
+    }
+
+    private fun installDownloadedApk(apk: File, version: String) {
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             AlertDialog.Builder(this)
                 .setTitle("Permitir instalação")
