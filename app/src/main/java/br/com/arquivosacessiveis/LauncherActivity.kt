@@ -554,6 +554,7 @@ class LauncherActivity : ComponentActivity() {
             addInfoCard("Versão $latestVersionName", latestNotes.ifBlank { "Sem descrição de novidades." })
             if (latestVersionCode > installedVersionCode()) {
                 actionCardButton("Baixar versão $latestVersionName") { downloadUpdate(latestDownloadUrl, latestSha256, latestVersionName) }
+                actionCardButton("Baixar APK diretamente pelo GitHub") { openRepositoryDownload(latestDownloadUrl) }
             } else {
                 addInfoCard("Você está atualizado", "Não há uma versão mais nova no servidor.")
             }
@@ -694,12 +695,23 @@ class LauncherActivity : ComponentActivity() {
         AlertDialog.Builder(this)
             .setTitle("Nova versão disponível: $version")
             .setMessage(notes.ifBlank { "Uma nova versão do Início Acessível está pronta." })
-            .setPositiveButton("Atualizar agora") { _, _ -> downloadUpdate(download, sha256, version) }
+            .setPositiveButton("Tentar atualizar pelo aplicativo") { _, _ -> downloadUpdate(download, sha256, version) }
+            .setNeutralButton("Baixar diretamente pelo GitHub") { _, _ -> openRepositoryDownload(download) }
             .setNegativeButton("Mais tarde") { _, _ ->
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                     .edit().putLong(KEY_LAST_OFFERED_VERSION, versionCode).apply()
             }
             .show()
+    }
+
+    private fun openRepositoryDownload(download: String) {
+        val safeUrl = if (download.startsWith("https://")) download else
+            "https://github.com/constancio008-png/inicio-acessivel-android/releases/latest"
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Não foi possível abrir o repositório do GitHub.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun downloadUpdate(download: String, expectedSha256: String, version: String) {
