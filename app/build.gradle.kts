@@ -12,8 +12,8 @@ android {
         applicationId = "br.com.arquivosacessiveis"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "2.0 Beta"
+        versionCode = 15
+        versionName = "2.0.1 Beta"
     }
 
     compileOptions {
