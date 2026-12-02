@@ -4,9 +4,9 @@
   "versionCode": 15,
   "versionName": "2.0.1 Beta",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-33/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-33",
-  "sha256": "d35d9d8a3f10f32c9b4b3ca5dc6cee0b63912139051031883f7ca88528c085bf",
-  "publishedAt": "2026-12-02T19:39:19Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-34/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-34",
+  "sha256": "41f476223324b24a76b5ddc65d6a54cf8b7d390c28b44fabc6d21b49ce13d8b4",
+  "publishedAt": "2026-12-02T19:40:58Z",
   "changelog": "Início Acessível 2.0 Beta: avisos remotos exibidos em caixas de diálogo com confirmação “Entendi”; verificação automática de atualizações enquanto o aplicativo está em uso; aviso de nova versão com opção de atualizar; download integrado do APK com progresso, velocidade, estimativa de tempo e verificação SHA-256; primeira etapa da migração visual para Jetpack Compose. A versão instalada e os arquivos pessoais são preservados durante a atualização."
 }
