@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "boas-vindas-espaco-20261202",
+      "active": true,
+      "title": "Estamos muito felizes em receber vocês no nosso espaço",
+      "message": "Opa! Que bom ter você por aqui! 😄 Seja muito bem-vindo ao Início Acessível!\n\nDeixa a gente contar rapidinho como essa história começou: o Início Acessível nasceu de uma ideia simples, mas importante — deixar o Android mais fácil, amigável e acessível para todo mundo. O que começou como um projeto para aproximar as pessoas dos recursos do celular foi ganhando novas funções, melhorias e, principalmente, vontade de fazer cada vez melhor.\n\nPor aqui, a gente acredita que acessibilidade não precisa ter cara de manual complicado. Pode ter praticidade, personalidade, carinho e até uma brincadeirinha de vez em quando. Afinal, o celular já dá trabalho suficiente quando resolve esconder um botão bem na hora em que a gente precisa dele! 😂\n\nEstamos construindo esse espaço aos poucos, ouvindo ideias, corrigindo problemas e aprendendo com cada versão. Nem tudo sai perfeito de primeira — se saísse, a equipe já estaria desconfiada de algum milagre tecnológico! — mas seguimos trabalhando para oferecer uma experiência cada vez melhor.\n\nObrigado por fazer parte dessa caminhada. Fique à vontade, explore o aplicativo e conte com a gente. A casa é nossa, mas você também pode puxar uma cadeira! 💙\n\nUm abraço da equipe Início Acessível! Toque em Entendi e aproveite sua visita."
+    },
+    {
       "id": "comunicado-download-20261202",
       "active": true,
       "title": "Comunicado importante sobre atualizações",
