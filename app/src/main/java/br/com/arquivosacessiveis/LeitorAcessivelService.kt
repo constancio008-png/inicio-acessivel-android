@@ -77,19 +77,32 @@ class LeitorAcessivelService : AccessibilityService(), TextToSpeech.OnInitListen
             .ifBlank { node?.text?.toString()?.trim().orEmpty() }
             .ifBlank { event.text?.joinToString(" ")?.trim().orEmpty() }
         if (label.isBlank()) return ""
+        val className = node?.className?.toString().orEmpty()
         val role = when {
-            node?.isCheckable == true -> if (node.isChecked) "marcado" else "desmarcado"
-            node?.isClickable == true -> "botão ou item acionável"
-            node?.isEditable == true -> "campo de edição"
+            node?.isCheckable == true -> "caixa de seleção"
+            className.contains("Switch", true) -> "interruptor"
+            className.contains("RadioButton", true) -> "opção"
+            className.contains("SeekBar", true) || className.contains("ProgressBar", true) -> "controle de progresso"
+            className.contains("EditText", true) || node?.isEditable == true -> "campo de edição"
+            className.contains("Button", true) || node?.isClickable == true -> "botão"
             node?.isScrollable == true -> "área rolável"
-            else -> ""
+            else -> "texto"
         }
-        val state = when {
-            node?.isSelected == true -> "selecionado"
-            node?.isEnabled == false -> "indisponível"
-            else -> ""
-        }
-        return listOf(label, role, state).filter { it.isNotBlank() }.joinToString(", ")
+        val states = mutableListOf<String>()
+        if (node?.isCheckable == true) states += if (node.isChecked) "marcado" else "desmarcado"
+        if (node?.isSelected == true) states += "selecionado"
+        if (node?.isEnabled == false) states += "indisponível"
+        if (node?.isFocusable == true) states += "focável"
+        if (node?.isLongClickable == true) states += "aceita toque prolongado"
+        if (node?.isClickable == true) states += "acionável"
+        if (Build.VERSION.SDK_INT >= 30) node?.stateDescription?.toString()?.takeIf { it.isNotBlank() }?.let { states += it }
+        val range = node?.rangeInfo
+        val rangeDescription = if (range != null && range.max > range.min) {
+            val percent = (((range.current - range.min) / (range.max - range.min)) * 100).toInt().coerceIn(0, 100)
+            "$percent por cento"
+        } else ""
+        return listOf(label, role, states.distinct().joinToString(", "), rangeDescription)
+            .filter { it.isNotBlank() }.joinToString(", ")
     }
 
     private fun speakDistinct(text: String) {
