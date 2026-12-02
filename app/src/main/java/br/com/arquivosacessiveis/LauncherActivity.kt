@@ -540,7 +540,7 @@ class LauncherActivity : ComponentActivity() {
             sectionTitle("Novidades disponíveis")
             addInfoCard("Versão $latestVersionName", latestNotes.ifBlank { "Sem descrição de novidades." })
             if (latestVersionCode > installedVersionCode()) {
-                actionCardButton("Baixar versão $latestVersionName") { openDownload(latestDownloadUrl) }
+                actionCardButton("Baixar versão $latestVersionName") { downloadUpdate(latestDownloadUrl, latestSha256, latestVersionName) }
             } else {
                 addInfoCard("Você está atualizado", "Não há uma versão mais nova no servidor.")
             }
@@ -744,7 +744,7 @@ class LauncherActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun installDownloadedApk(apk: File, version: String) {
+    private fun formatSize(bytes: Long): String {\n        if (bytes < 1024L) return "$bytes B"\n        val units = arrayOf("KB", "MB", "GB", "TB")\n        var value = bytes.toDouble()\n        var unit = -1\n        do { value /= 1024.0; unit++ } while (value >= 1024.0 && unit < units.lastIndex)\n        return String.format(Locale.US, "%.1f %s", value, units[unit])\n    }\n\n    private fun installDownloadedApk(apk: File, version: String) {
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             AlertDialog.Builder(this)
                 .setTitle("Permitir instalação")
@@ -758,7 +758,7 @@ class LauncherActivity : ComponentActivity() {
         }
         try {
             val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
-            val install = Intent(Intent.ACTION_INSTALL_PACKAGE).setData(uri)
+            val install = Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivity(install)
         } catch (_: Exception) {
