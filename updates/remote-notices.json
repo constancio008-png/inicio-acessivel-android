@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "migracao-assinatura-confirmada-build58-20261203",
+      "active": true,
+      "title": "🔐📢 MIGRAÇÃO DA ASSINATURA — LEIA ANTES DE ATUALIZAR!",
+      "message": "🚨 ATENÇÃO! A versão do Início Acessível assinada com a chave permanente foi compilada, verificada e publicada no GitHub. Agora chegou a hora da migração única da assinatura. 💙\n\n⚠️ ANTES DE COMEÇAR: a desinstalação pode apagar dados, arquivos e configurações guardados localmente pelo aplicativo. Salve ou copie tudo o que for importante. Não prossiga se ainda precisar de algo que esteja armazenado somente dentro do Início Acessível.\n\n📥 ETAPA 1 — BAIXAR: abra o link oficial abaixo e baixe o arquivo Inicio-Acessivel.apk da publicação build-58. Não use o botão “Tentar baixar pelo aplicativo”, pois ele pode abrir o instalador sem deixar o APK salvo na pasta Downloads.\n\n🔗 DOWNLOAD OFICIAL: https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-58/Inicio-Acessivel.apk\n\n🧹 ETAPA 2 — MIGRAR: depois de salvar seus dados importantes e confirmar que o APK foi baixado, desinstale a versão antiga do Início Acessível. Essa etapa é necessária porque a versão antiga e a nova usam assinaturas digitais diferentes. Não desinstale antes de concluir o download e conferir que o arquivo está disponível.\n\n📲 ETAPA 3 — INSTALAR: abra o APK baixado na pasta Downloads e confirme a instalação pelo Android. Se o sistema solicitar, autorize temporariamente a instalação de aplicativos dessa fonte. Ao terminar, abra o Início Acessível.\n\n🔐 DEPOIS DA MIGRAÇÃO: a nova versão está assinada com a chave permanente. A expectativa é que as próximas versões, com o mesmo certificado e código do aplicativo e número de versão maior, possam ser instaladas normalmente por cima, sem repetir a desinstalação.\n\nSe algo der errado, não apague outros arquivos nem tente instalar APKs de fontes diferentes. Use somente o link oficial do projeto e entre em contato com a equipe.\n\nObrigado pela paciência e por fazer parte dessa nova etapa! 💙\n\nEquipe Início Acessível — Arthur Tecnology Group Ltd. Toque em Entendi para fechar este aviso."
+    },
+    {
       "id": "aviso-download-manual-repositorio-20261202",
       "active": true,
       "title": "📢⚠️ IMPORTANTE: baixe a nova atualização diretamente pelo GitHub!",
@@ -22,7 +28,7 @@
     },
     {
       "id": "plano-assinatura-permanente-20261202",
-      "active": true,
+      "active": false,
       "title": "🔐📢 Migração da assinatura: uma etapa única antes da nova versão",
       "message": "Temos uma informação importante sobre a próxima atualização do Início Acessível! 💙\\n\\nPara iniciar a nova fase com uma assinatura digital permanente, será necessário fazer uma migração única: DESINSTALAR a versão atual do Início Acessível e, depois, instalar a nova versão que será disponibilizada com a nova assinatura.\\n\\nCalma, galera! 😅 Não é um problema novo nem motivo para pânico. É uma etapa técnica necessária porque as versões antigas foram assinadas de uma maneira diferente da nova identidade digital que estamos preparando. Depois dessa migração, a intenção é que as próximas atualizações possam ser instaladas normalmente por cima da versão já instalada, sem repetir esse procedimento.\\n\\n⚠️ IMPORTANTE: desinstalar o aplicativo pode apagar dados, arquivos e configurações armazenados localmente por ele. Antes de fazer isso, salve qualquer informação importante e aguarde nosso comunicado com o APK correto e as instruções completas. NÃO desinstale agora: ainda estamos validando a chave e a compilação.\\n\\nSó pediremos a migração quando a nova versão estiver compilada, assinada e verificada. Também vamos informar o link oficial para baixar.\\n\\nObrigado pela paciência nessa novela tecnológica! Depois de séculos de trabalho, estamos chegando a uma etapa decisiva. 😂🚀\\n\\nEquipe Início Acessível. Toque em Entendi para fechar este aviso."
     },
