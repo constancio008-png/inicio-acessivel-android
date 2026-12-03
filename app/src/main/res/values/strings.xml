@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Android Space</string>
     <string name="accessibility_service_description">Leitor de telas experimental com fala contextual em português brasileiro.</string>
 </resources>

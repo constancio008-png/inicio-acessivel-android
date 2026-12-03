@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-3-beta-assinatura-permanente-20261203",
+      "active": true,
+      "title": "🚀 Android Space 3.0 Beta está chegando: precisamos testar a assinatura permanente!",
+      "message": "🎉 TEMOS UMA GRANDE NOVIDADE! O Início Acessível está entrando em uma nova fase e passa a se chamar ANDROID SPACE! 🌌📱\\n\\nA próxima versão está sendo preparada como Android Space 3.0 Beta, código 19. Esta não é apenas mais uma atualização de teste: é uma grande oportunidade para verificar, na prática, se a assinatura digital permanente está funcionando corretamente. 🔐\\n\\nO objetivo principal deste lançamento é testar se o Android consegue instalar a nova versão por cima da versão já instalada, sem apresentar conflito de assinatura e sem exigir uma nova desinstalação.\\n\\n⚠️ IMPORTANTE: ainda precisamos realizar essa prova em aparelhos reais. Portanto, não podemos garantir antecipadamente que a atualização por cima funcionará em todos os dispositivos. A assinatura permanente já foi validada nas compilações anteriores, mas este lançamento será uma etapa importante para testar o processo completo de atualização.\\n\\n🛡️ Por segurança, não desinstale o aplicativo antes de receber as instruções oficiais. Faça cópia dos dados importantes e aguarde a publicação do APK e a confirmação dos testes. Se o Android apresentar algum erro, interrompa a tentativa e informe a equipe.\\n\\nObrigado por fazer parte deste momento! Vamos descobrir juntos se a nova identidade e a assinatura permanente vão permitir uma experiência de atualização mais simples e confiável. 💙\\n\\nANDROID SPACE — uma nova fase começa agora!\\nEquipe Arthur Tecnology Group Ltd. Toque em Entendi para fechar este aviso."
+    },
+    {
       "id": "migracao-assinatura-confirmada-build58-20261203",
       "active": true,
       "title": "🔐📢 MIGRAÇÃO DA ASSINATURA — LEIA ANTES DE ATUALIZAR!",
