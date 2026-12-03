@@ -3,6 +3,18 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "reflexao-do-dia-20261203",
+      "active": true,
+      "title": "💙 Uma reflexão para quem caminha com o Android Space",
+      "message": "💙 UMA MENSAGEM PARA VOCÊ!\\n\\nÀs vezes, a gente mede o progresso apenas pelas grandes conquistas: uma atualização lançada, um problema resolvido ou uma nova função chegando. Mas existe um progresso silencioso que também merece ser reconhecido: continuar tentando, aprender com os erros e construir algo melhor, um passo de cada vez.\\n\\nA tecnologia só faz sentido quando aproxima pessoas, abre caminhos e ajuda cada pessoa a viver com mais autonomia. A acessibilidade não é um favor e não deve ser tratada como detalhe: ela é parte essencial de uma experiência que respeita as diferenças e permite que todos participem.\\n\\nSe hoje alguma coisa não saiu como você esperava, não significa que sua caminhada parou. Pequenos avanços também contam. E se você está usando o Android Space, saiba que sua presença faz parte desta construção. Cada pessoa que experimenta, aponta um problema, compartilha uma ideia ou simplesmente continua usando o aplicativo ajuda a mostrar por que vale a pena melhorar.\\n\\nQue a gente nunca perca a vontade de aprender, a coragem de recomeçar e o cuidado de construir tecnologia pensando em pessoas de verdade. Obrigado por estar conosco. 💙\\n\\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\\nEquipe Arthur Tecnology Group Ltd. Toque em Entendi para fechar este aviso."
+    },
+    {
+      "id": "android-space-30-beta-build63-disponivel-20261203",
+      "active": true,
+      "title": "🚀 Android Space 3.0 Beta já está disponível!",
+      "message": "🎉 A ATUALIZAÇÃO CHEGOU!\\n\\nO Android Space 3.0 Beta (código 19), build 63, já foi compilado, assinado com a chave permanente e publicado!\\n\\nNesta compilação corrigimos também o nome antigo que ainda era anunciado pelo aplicativo ao entrar: agora a identificação da tela inicial foi atualizada para Android Space.\\n\\n📥 DOWNLOAD DIRETO DO APK:\\nhttps://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-63/Inicio-Acessivel.apk\\n\\n📋 PUBLICAÇÃO E DETALHES:\\nhttps://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-63\\n\\n🔐 A compilação passou pela validação da keystore permanente e pela verificação da assinatura do APK. Como a instalação por cima depende também do comportamento de cada aparelho, ainda precisamos confirmar esse processo em dispositivos reais. Não desinstale a versão atual por precaução; tente instalar o APK baixado diretamente e, se o Android apresentar conflito, interrompa e avise a equipe.\\n\\nObrigado por acompanhar essa nova fase. O antigo Início Acessível agora é Android Space — e esta evolução continua sendo construída com vocês! 💙\\nEquipe Arthur Tecnology Group Ltd. Toque em Entendi para fechar este aviso."
+    },
+    {
       "id": "android-space-3-beta-assinatura-permanente-20261203",
       "active": true,
       "title": "🚀 Android Space 3.0 Beta está chegando: precisamos testar a assinatura permanente!",
