@@ -1,0 +1,1 @@
+Disparo de compilação para validar os quatro GitHub Actions secrets de assinatura permanente. Este arquivo não contém segredos.
