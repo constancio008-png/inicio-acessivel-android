@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "aviso-download-manual-repositorio-20261202",
+      "active": true,
+      "title": "📢⚠️ IMPORTANTE: baixe a nova atualização diretamente pelo GitHub!",
+      "message": "🚨 ATENÇÃO, GALERA! Antes de atualizar o Início Acessível, leiam este aviso com atenção. 💙\n\nQuando a nova versão estiver disponível, NÃO apertem o botão “Tentar baixar pelo aplicativo” na tela de atualização. Esse caminho pode abrir diretamente o instalador do Android sem deixar o arquivo APK salvo na pasta Downloads, dificultando encontrar o arquivo depois.\n\n✅ FAÇAM ASSIM: abram o repositório oficial do Início Acessível no GitHub, entrem na área Releases e baixem diretamente o arquivo APK da versão mais recente. Depois de concluir o download, abram o arquivo baixado para iniciar a instalação pelo Android.\n\n🔗 Repositório oficial: https://github.com/constancio008-png/inicio-acessivel-android/releases\n\nAguardem a publicação oficial da nova versão e sigam também as instruções específicas de migração da assinatura. Não desinstalem a versão atual antes de ler essas orientações.\n\nEstamos trabalhando para corrigir o fluxo de download dentro do aplicativo. Obrigado pela compreensão e por acompanharem o Início Acessível! 💙\n\nEquipe Início Acessível. Toque em Entendi para fechar este aviso."
+    },
+    {
       "id": "conquista-assinatura-nova-etapa-20261202",
       "active": true,
       "title": "🎉🚀 GALERAAAA, TEMOS AVANÇO! 🔐🥳",
