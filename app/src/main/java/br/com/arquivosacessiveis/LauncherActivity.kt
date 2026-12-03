@@ -44,7 +44,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
-/** Início Acessível — launcher Android nativo, com alvos grandes e rótulos para TalkBack. */
+/** Android Space — launcher Android nativo, com alvos grandes e rótulos para TalkBack. */
 class LauncherActivity : ComponentActivity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
@@ -87,7 +87,7 @@ class LauncherActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "Início Acessível"
+        title = "Android Space"
         window.statusBarColor = navy
         window.navigationBarColor = navy
         createUpdateChannel()
@@ -365,9 +365,9 @@ class LauncherActivity : ComponentActivity() {
         }
 
         val message = if (installed) {
-            "O SandFly já está instalado neste aparelho! Você pode abrir o leitor, ativar ou ajustar o serviço nas configurações de acessibilidade ou visitar o projeto original.\n\nO SandFly funciona como um leitor de telas independente e pode coexistir com o Início Acessível. Ative apenas um leitor de telas por vez para evitar duas vozes falando ao mesmo tempo."
+            "O SandFly já está instalado neste aparelho! Você pode abrir o leitor, ativar ou ajustar o serviço nas configurações de acessibilidade ou visitar o projeto original.\n\nO SandFly funciona como um leitor de telas independente e pode coexistir com o Android Space. Ative apenas um leitor de telas por vez para evitar duas vozes falando ao mesmo tempo."
         } else {
-            "O SandFly é um leitor de telas completo e de código aberto, com gestos avançados, leitura contínua, temas sonoros, vibração, braille, macros, scripts e vários recursos de navegação.\n\nA versão oficial para celular tem aproximadamente 223 MB. O download e a instalação são feitos pelo projeto original; o Início Acessível não incorpora nem modifica o APK do SandFly.\n\nDepois de instalar, volte aqui para abrir o leitor ou ativá-lo nas configurações de acessibilidade."
+            "O SandFly é um leitor de telas completo e de código aberto, com gestos avançados, leitura contínua, temas sonoros, vibração, braille, macros, scripts e vários recursos de navegação.\n\nA versão oficial para celular tem aproximadamente 223 MB. O download e a instalação são feitos pelo projeto original; o Android Space não incorpora nem modifica o APK do SandFly.\n\nDepois de instalar, volte aqui para abrir o leitor ou ativá-lo nas configurações de acessibilidade."
         }
 
         val builder = AlertDialog.Builder(this)
@@ -567,8 +567,8 @@ class LauncherActivity : ComponentActivity() {
     private fun showAbout() {
         selectSection("Início")
         content.removeAllViews()
-        setCurrentPane("Sobre o Início Acessível")
-        addHero("Início Acessível", "Um launcher em evolução.", "Desenvolvido para tornar a navegação pelo Android mais clara e acessível.")
+        setCurrentPane("Sobre o Android Space")
+        addHero("Android Space", "Um launcher em evolução.", "Desenvolvido para tornar a navegação pelo Android mais clara e acessível.")
         sectionTitle("Versão instalada")
         addInfoCard("Versão ${installedVersionName()}", "Código de versão ${installedVersionCode()}")
         sectionTitle("Recursos desta edição")
@@ -661,7 +661,7 @@ class LauncherActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(
                 UPDATE_CHANNEL_ID,
-                "Atualizações do Início Acessível",
+                "Atualizações do Android Space",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply { description = "Avisos sobre novas versões e novidades do launcher" }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -753,7 +753,7 @@ class LauncherActivity : ComponentActivity() {
     ) {
         AlertDialog.Builder(this)
             .setTitle("Nova versão disponível: $version")
-            .setMessage(notes.ifBlank { "Uma nova versão do Início Acessível está pronta." })
+            .setMessage(notes.ifBlank { "Uma nova versão do Android Space está pronta." })
             .setPositiveButton("Tentar atualizar pelo aplicativo") { _, _ -> downloadUpdate(download, sha256, version) }
             .setNeutralButton("Baixar diretamente pelo GitHub") { _, _ -> openRepositoryDownload(download) }
             .setNegativeButton("Mais tarde") { _, _ ->
@@ -779,7 +779,7 @@ class LauncherActivity : ComponentActivity() {
             return
         }
         val progress = ProgressDialog(this).apply {
-            setTitle("Baixando Início Acessível")
+            setTitle("Baixando Android Space")
             setMessage("Preparando download…")
             setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
             setCancelable(false)
@@ -865,7 +865,7 @@ class LauncherActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             AlertDialog.Builder(this)
                 .setTitle("Permitir instalação")
-                .setMessage("Autorize o Início Acessível a instalar a atualização nas configurações do Android.")
+                .setMessage("Autorize o Android Space a instalar a atualização nas configurações do Android.")
                 .setPositiveButton("Abrir configurações") { _, _ ->
                     startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                 }
@@ -914,7 +914,7 @@ class LauncherActivity : ComponentActivity() {
                     val notice = notices.optJSONObject(i) ?: continue
                     if (!notice.optBoolean("active", true)) continue
                     val id = notice.optString("id", "").trim()
-                    val title = notice.optString("title", "Aviso do Início Acessível").trim()
+                    val title = notice.optString("title", "Aviso do Android Space").trim()
                     val message = notice.optString("message", "").trim()
                     if (id.isBlank() || message.isBlank() || prefs.getBoolean("notice_seen_$id", false)) continue
                     runOnUiThread {
@@ -952,7 +952,7 @@ class LauncherActivity : ComponentActivity() {
         )
         val notification = NotificationCompat.Builder(this, UPDATE_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Início Acessível: versão $version")
+            .setContentTitle("Android Space: versão $version")
             .setContentText("Há uma atualização disponível. Toque para ver as novidades.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Versão $version. $notes"))
             .setContentIntent(openApp)
