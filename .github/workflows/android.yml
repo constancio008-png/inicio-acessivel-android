@@ -151,8 +151,8 @@ jobs:
           DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/build-${GITHUB_RUN_NUMBER}/Inicio-Acessivel.apk"
           RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/build-${GITHUB_RUN_NUMBER}"
           SHA256=$(cat release/Inicio-Acessivel.apk.sha256)
-          jq --arg download "$DOWNLOAD_URL" --arg release "$RELEASE_URL" --arg sha "$SHA256" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg name "$VERSION" --argjson code "$VERSION_CODE" \\
-            '.versionCode=$code | .versionName=$name | .downloadUrl=$download | .releaseNotesUrl=$release | .sha256=$sha | .publishedAt=$date' \\
+          jq --arg download "$DOWNLOAD_URL" --arg release "$RELEASE_URL" --arg sha "$SHA256" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg name "$VERSION" --argjson code "$VERSION_CODE" \
+            '.versionCode=$code | .versionName=$name | .downloadUrl=$download | .releaseNotesUrl=$release | .sha256=$sha | .publishedAt=$date' \
             updates/latest.json > updates/latest.tmp
           mv updates/latest.tmp /tmp/latest.json
           git config user.name "github-actions[bot]"
