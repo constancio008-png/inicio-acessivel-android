@@ -74,7 +74,9 @@ class WorkspaceRepository(context: Context) {
         val current = readApps().toMutableList()
         if (current.any { it.packageName == packageName }) return true
         if (current.size >= PAGE_CAPACITY * MAX_PAGES) return false
-        val nextPage = current.size / PAGE_CAPACITY
+        val nextPage = (0 until MAX_PAGES).firstOrNull { page ->
+            current.count { it.page == page } < PAGE_CAPACITY
+        } ?: return false
         val nextPosition = current.count { it.page == nextPage }
         current += DesktopApp(packageName, nextPage, nextPosition, true)
         writeApps(current)
