@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 20,
-  "versionName": "3.0 Beta",
+  "versionCode": 21,
+  "versionName": "4.0",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-88/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-88",
-  "sha256": "66e154ed63545b2a69a69e6501781e35361a133bc4066ccbb001030f159e4289",
-  "publishedAt": "2026-12-04T20:42:27Z",
-  "changelog": "Android Space 4.0: refatoração completa da tela inicial para funcionar como uma área de trabalho acessível. O algoritmo organiza automaticamente até 24 aplicativos nas duas páginas iniciais; páginas adicionais são criadas somente quando o usuário adiciona mais aplicativos, com limite de cinco páginas e sem páginas vazias. Inclui grade de aplicativos com arrastar e soltar entre páginas, ações acessíveis para mover/remover/desinstalar, gaveta alfabética com pesquisa e ação para adicionar à área de trabalho, dock personalizável com fixação e reordenação, menu de utilitários e acesso separado a atualizações e comunicados. Também inclui notícias diárias em horário configurável, previsão do tempo da cidade com permissão de localização opcional, exibição na área de trabalho e resumo em notificação. O pacote do aplicativo e a assinatura digital permanente são mantidos para permitir atualização por cima da versão anterior, preservando os dados locais."
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-93/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-93",
+  "sha256": "6d4235e7ad3b2c568f718314e3611e931b8a11b614bd865138614dd8a4fb1763",
+  "publishedAt": "2026-12-04T20:44:12Z",
+  "changelog": "Android Space 3.0 Beta (código 19): o antigo Início Acessível passa a se chamar Android Space. A mudança representa uma nova visão para o produto: deixar de ser identificado apenas como um aplicativo de início/acessibilidade e evoluir para um espaço com múltiplas funções inteligentes voltadas a pessoas cegas e com baixa visão, com futuras integrações ao ecossistema da nossa marca. Nesta versão: nova identidade Android Space; continuidade da experiência de launcher acessível; canal de comunicados remotos em caixas de diálogo acessíveis; verificação de atualizações e download integrado do APK com progresso, velocidade, estimativa de tempo e validação SHA-256; preparação para testar a assinatura permanente e a atualização sobre uma instalação existente, sem desinstalar. A compatibilidade de assinatura e a instalação por cima da versão anterior ainda precisam ser confirmadas em aparelhos reais. As integrações futuras fazem parte da visão do produto e não são apresentadas como recursos já disponíveis."
 }
