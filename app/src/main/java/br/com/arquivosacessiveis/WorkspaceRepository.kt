@@ -51,10 +51,19 @@ class WorkspaceRepository(context: Context) {
         if (prefs.getBoolean(KEY_INITIALIZED, false)) return
         val available = launchablePackages.distinct().filter(::isLaunchable)
         val collator = Collator.getInstance(Locale("pt", "BR"))
-        // The first two pages are populated on first launch. Pages 3–5 are
-        // created only when the user adds enough apps to exceed this capacity.
-        val ordered = available.sortedWith(compareBy(collator) { appLabel(it) })
-            .take(PAGE_CAPACITY * INITIAL_PAGES)
+        // Prioritize familiar everyday apps, then complete the first two pages
+        // alphabetically. Pages 3–5 are created only as the user adds apps.
+        val preferredPackages = listOf(
+            "com.google.android.dialer", "com.android.dialer", "com.motorola.dialer",
+            "com.google.android.apps.messaging", "com.android.messaging", "com.motorola.messaging",
+            "com.android.chrome", "com.google.android.GoogleCamera", "com.android.camera2",
+            "com.motorola.camera3", "com.google.android.contacts", "com.android.contacts",
+            "com.google.android.apps.maps", "com.google.android.gm", "com.whatsapp",
+            "com.google.android.youtube", "com.android.settings"
+        )
+        val alphabetical = available.sortedWith(compareBy(collator) { appLabel(it) })
+        val ordered = (preferredPackages.filter { it in available } + alphabetical)
+            .distinct().take(PAGE_CAPACITY * INITIAL_PAGES)
         writeApps(ordered.mapIndexed { index, pkg ->
             DesktopApp(pkg, index / PAGE_CAPACITY, index % PAGE_CAPACITY, false)
         })
