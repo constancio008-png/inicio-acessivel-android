@@ -80,6 +80,7 @@ class LauncherActivity : ComponentActivity() {
             }
         }
     }
+    private var noticeShownThisSession = false
     private var updateStatus = "Ainda não consultado"
     private var activeSection = "Início"
     private val navigationTabs = linkedMapOf<String, View>()
@@ -116,6 +117,7 @@ class LauncherActivity : ComponentActivity() {
         checkForUpdates(false)
         checkForNotices()
         DailyBriefingScheduler.schedule(this)
+        if (activeSection == "Início") showHome()
         updateHandler.postDelayed(updatePoll, UPDATE_POLL_INTERVAL)
         noticeHandler.postDelayed(noticePoll, NOTICE_POLL_INTERVAL)
     }
@@ -539,6 +541,37 @@ class LauncherActivity : ComponentActivity() {
             pager.addView(next, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             content.addView(pager)
         }
+        val briefingPrefs = getSharedPreferences(DailyBriefingReceiver.PREFS, MODE_PRIVATE)
+        if (briefingPrefs.getBoolean("show_weather_on_desktop", true)) {
+            briefingPrefs.getString(DailyBriefingReceiver.KEY_LAST_WEATHER, null)?.takeIf { it.isNotBlank() }?.let { weatherText ->
+                val weatherCard = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                    background = rounded(Color.rgb(231, 239, 252), 18f)
+                    contentDescription = "Previsão do tempo. $weatherText"
+                }
+                weatherCard.addView(TextView(this).apply {
+                    text = "PREVISÃO DO TEMPO"
+                    textSize = 12f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(blue)
+                })
+                weatherCard.addView(TextView(this).apply {
+                    text = weatherText
+                    textSize = 14f
+                    setTextColor(ink)
+                    setPadding(0, dp(6), 0, 0)
+                })
+                content.addView(weatherCard, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(8)
+                })
+            }
+        }
+        if (briefingPrefs.getBoolean("show_news_on_desktop", true)) {
+            briefingPrefs.getString(DailyBriefingReceiver.KEY_LAST_NEWS, null)?.takeIf { it.isNotBlank() }?.let { newsText ->
+                addInfoCard("Notícias do dia", newsText)
+            }
+        }
         val hint = TextView(this).apply {
             text = "Dica: pressione e segure um aplicativo para mover, remover da área de trabalho ou desinstalar."
             textSize = 13f
@@ -764,6 +797,25 @@ class LauncherActivity : ComponentActivity() {
                         playSoundEffect(SoundEffectConstants.CLICK)
                         packageManager.getLaunchIntentForPackage(info.packageName)?.let { startActivity(it) }
                     }
+                }
+                row.setOnLongClickListener {
+                    AlertDialog.Builder(this)
+                        .setTitle(label)
+                        .setItems(arrayOf("Adicionar à área de trabalho", "Fixar no dock", "Abrir aplicativo")) { _, action ->
+                            when (action) {
+                                0 -> {
+                                    if (workspace.addToDesktop(info.packageName)) {
+                                        Toast.makeText(this, "$label adicionado à área de trabalho.", Toast.LENGTH_SHORT).show()
+                                    } else Toast.makeText(this, "A área de trabalho atingiu o limite de cinco páginas.", Toast.LENGTH_LONG).show()
+                                }
+                                1 -> {
+                                    if (!workspace.pinToDock(info.packageName)) Toast.makeText(this, "O dock está cheio ou este aplicativo já está fixado.", Toast.LENGTH_SHORT).show()
+                                    showHome()
+                                }
+                                2 -> launchDesktopApp(info.packageName)
+                            }
+                        }.show()
+                    true
                 }
                 val appIcon = try { packageManager.getApplicationIcon(info) } catch (_: Exception) { null }
                 val iconView = TextView(this).apply {
@@ -1133,7 +1185,7 @@ class LauncherActivity : ComponentActivity() {
 
     // Build 2.0.1: manifesto remoto dedicado, sem cache
     private fun checkForNotices() {
-        if (noticeCheckRunning) return
+        if (noticeCheckRunning || noticeShownThisSession) return
         noticeCheckRunning = true
         Thread {
             var connection: HttpURLConnection? = null
@@ -1162,9 +1214,10 @@ class LauncherActivity : ComponentActivity() {
                     val id = notice.optString("id", "").trim()
                     val title = notice.optString("title", "Aviso do Android Space").trim()
                     val message = notice.optString("message", "").trim()
-                    if (id.isBlank() || message.isBlank() || prefs.getBoolean("notice_seen_$id", false)) continue
+                    if (id.isBlank() || message.isBlank()) continue
                     runOnUiThread {
-                        if (!isFinishing && !isDestroyed) {
+                        if (!isFinishing && !isDestroyed && !noticeShownThisSession) {
+                            noticeShownThisSession = true
                             AlertDialog.Builder(this)
                                 .setTitle(title)
                                 .setMessage(message)
