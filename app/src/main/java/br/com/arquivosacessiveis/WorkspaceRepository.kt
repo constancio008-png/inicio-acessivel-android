@@ -176,20 +176,12 @@ class WorkspaceRepository(context: Context) {
         try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString() }
         catch (_: Exception) { packageName }
 
-    private fun List<String>.firstAvailablePerSlot(available: List<String>): List<String> {
-        val selected = mutableListOf<String>()
-        defaultsLoop@ for (candidate in this) {
-            if (candidate in available && candidate !in selected) selected += candidate
-            if (selected.size == PAGE_CAPACITY) break@defaultsLoop
-        }
-        return selected
-    }
-
     companion object {
         const val PAGE_CAPACITY = 12
         const val MAX_PAGES = 5
         const val MAX_DOCK_ITEMS = 5
-        private const val DEFAULT_DOCK_ITEMS = 4\n        private const val INITIAL_PAGES = 2
+        private const val DEFAULT_DOCK_ITEMS = 4
+        private const val INITIAL_PAGES = 2
         private const val PREFS = "android_space_workspace"
         private const val KEY_APPS = "desktop_apps_v1"
         private const val KEY_DOCK = "dock_apps_v1"
