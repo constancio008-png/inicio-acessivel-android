@@ -4,9 +4,9 @@
   "versionCode": 20,
   "versionName": "3.0 Beta",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-66/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-66",
-  "sha256": "e5e79611447c2dfb543f783e143c7a35281d3e4c4610db69f4c4e505ff0c4175",
-  "publishedAt": "2026-12-03T17:39:10Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-84/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-84",
+  "sha256": "15fbe189a6db3f145e4f3a15bf86d0a1608faf0ab059a487a0be27a84816224a",
+  "publishedAt": "2026-12-04T20:40:50Z",
   "changelog": "Android Space 3.0 Beta (código 19): o antigo Início Acessível passa a se chamar Android Space. A mudança representa uma nova visão para o produto: deixar de ser identificado apenas como um aplicativo de início/acessibilidade e evoluir para um espaço com múltiplas funções inteligentes voltadas a pessoas cegas e com baixa visão, com futuras integrações ao ecossistema da nossa marca. Nesta versão: nova identidade Android Space; continuidade da experiência de launcher acessível; canal de comunicados remotos em caixas de diálogo acessíveis; verificação de atualizações e download integrado do APK com progresso, velocidade, estimativa de tempo e validação SHA-256; preparação para testar a assinatura permanente e a atualização sobre uma instalação existente, sem desinstalar. A compatibilidade de assinatura e a instalação por cima da versão anterior ainda precisam ser confirmadas em aparelhos reais. As integrações futuras fazem parte da visão do produto e não são apresentadas como recursos já disponíveis."
 }
