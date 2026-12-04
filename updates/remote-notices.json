@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-refatoracao-total-40-20261204",
+      "active": true,
+      "title": "🚀 Android Space 4.0: uma transformação completa está começando!",
+      "message": "🚀 UM NOVO CAPÍTULO ESTÁ COMEÇANDO!\\n\\nEstamos iniciando uma refatoração completa do sistema da tela inicial do Android Space. A experiência será reconstruída para funcionar como uma verdadeira área de trabalho: os aplicativos serão organizados automaticamente em páginas conforme a capacidade da grade, com até cinco páginas que só aparecem quando forem necessárias. Também estamos preparando uma nova gaveta de aplicativos, uma área de aplicativos favoritos e menus mais acessíveis.\\n\\nE tem mais: o Android Space está sendo preparado para oferecer notícias com atualização diária em um horário escolhido por você e previsão do tempo da sua cidade, usando a localização do aparelho quando você autorizar.\\n\\n🔐 NÃO PRECISA SE PREOCUPAR COM A INSTALAÇÃO: vamos manter o mesmo identificador do aplicativo e a mesma assinatura digital permanente. A intenção é que a versão nova seja instalada por cima da atual, sem precisar desinstalar. Não faça nenhuma instalação ou migração agora; aguarde o lançamento oficial.\\n\\n🛡️ SEUS DADOS CONTINUARÃO PROTEGIDOS. A refatoração será feita preservando as informações locais e as configurações sempre que tecnicamente possível. A permissão de localização será solicitada para o recurso de clima e você poderá decidir se deseja concedê-la.\\n\\nÉ uma mudança grande, feita para tornar o Android Space mais organizado, inteligente e acessível. Vamos trabalhar com cuidado e testar cada etapa antes de liberar a nova versão. Obrigado por continuar com a gente! 💙\\n\\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\\nEquipe Arthur Tecnology Group Ltd. Toque em Entendi para fechar este aviso."
+    },
+    {
       "id": "reflexao-do-dia-20261203",
       "active": true,
       "title": "💙 Uma reflexão para quem caminha com o Android Space",
