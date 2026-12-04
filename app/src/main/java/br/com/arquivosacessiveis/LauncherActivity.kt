@@ -476,11 +476,11 @@ class LauncherActivity : ComponentActivity() {
                     isClickable = true
                     isFocusable = true
                     isSoundEffectsEnabled = true
-                    contentDescription = "$label. Aplicativo na página ${currentDesktopPage + 1}. Toque duas vezes para abrir. Pressione e segure para ver ações."
+                    contentDescription = "$label. Aplicativo na página ${currentDesktopPage + 1}. Toque duas vezes para abrir. Pressione e segure e arraste para outra página."
                     setOnClickListener { launchDesktopApp(app.packageName) }
                     setOnLongClickListener {
-                        showDesktopAppActions(app.packageName, label)
-                        true
+                        val clip = android.content.ClipData.newPlainText("android_space_app", app.packageName)
+                        startDragAndDrop(clip, View.DragShadowBuilder(this), app.packageName, 0)
                     }
                 }
                 val iconView = TextView(this).apply {
@@ -503,13 +503,32 @@ class LauncherActivity : ComponentActivity() {
                     setTextColor(ink)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 })
+                cell.addView(Button(this).apply {
+                    text = "Ações"
+                    contentDescription = "Ações para $label"
+                    textSize = 10f
+                    minHeight = dp(30)
+                    setPadding(dp(4), 0, dp(4), 0)
+                    setOnClickListener { showDesktopAppActions(app.packageName, label) }
+                }, LinearLayout.LayoutParams(-1, dp(34)))
                 val params = GridLayout.LayoutParams().apply {
                     width = 0
-                    height = dp(94)
+                    height = dp(124)
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
                     setMargins(dp(3), dp(3), dp(3), dp(3))
                 }
                 grid.addView(cell, params)
+            }
+            grid.setOnDragListener { _, event ->
+                when (event.action) {
+                    android.view.DragEvent.ACTION_DRAG_STARTED -> true
+                    android.view.DragEvent.ACTION_DROP -> {
+                        val packageName = event.localState as? String
+                        if (packageName != null && workspace.moveToPage(packageName, currentDesktopPage)) showHome()
+                        true
+                    }
+                    else -> true
+                }
             }
             content.addView(grid, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
             val pager = LinearLayout(this).apply {
@@ -537,6 +556,8 @@ class LauncherActivity : ComponentActivity() {
                     content.announceForAccessibility("Tela inicial, página ${currentDesktopPage + 1} de ${snapshot.pageCount}")
                 }
             }
+            attachPageDropTarget(previous, currentDesktopPage - 1)
+            attachPageDropTarget(next, if (currentDesktopPage < snapshot.pageCount - 1) currentDesktopPage + 1 else snapshot.pageCount)
             pager.addView(previous, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             pager.addView(next, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             content.addView(pager)
@@ -579,6 +600,27 @@ class LauncherActivity : ComponentActivity() {
             setPadding(dp(4), dp(8), dp(4), dp(8))
         }
         content.addView(hint)
+    }
+
+    private fun attachPageDropTarget(target: View, targetPage: Int) {
+        if (targetPage !in 0 until WorkspaceRepository.MAX_PAGES) return
+        target.setOnDragListener { _, event ->
+            when (event.action) {
+                android.view.DragEvent.ACTION_DRAG_STARTED -> true
+                android.view.DragEvent.ACTION_DROP -> {
+                    val packageName = event.localState as? String
+                    if (packageName != null && workspace.moveToPage(packageName, targetPage)) {
+                        currentDesktopPage = targetPage
+                        showHome()
+                        content.announceForAccessibility("Aplicativo movido para a tela inicial ${targetPage + 1}.")
+                    } else {
+                        Toast.makeText(this, "Não foi possível mover. Verifique se há espaço na página.", Toast.LENGTH_SHORT).show()
+                    }
+                    true
+                }
+                else -> true
+            }
+        }
     }
 
     private fun launchDesktopApp(packageName: String) {
