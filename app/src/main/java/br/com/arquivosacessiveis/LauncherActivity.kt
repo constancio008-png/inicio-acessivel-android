@@ -624,13 +624,77 @@ class LauncherActivity : ComponentActivity() {
 
     private fun showHomeMenu() {
         AlertDialog.Builder(this).setTitle("Menu da tela inicial")
-            .setItems(arrayOf("Configurações da tela inicial", "Atualizações e comunicados", "Sobre o Android Space")) { _, which ->
+            .setItems(arrayOf("Configurações da tela inicial", "Gerenciar aplicativos favoritos do dock", "Atualizações e comunicados", "Sobre o Android Space")) { _, which ->
                 when (which) {
                     0 -> showHomeSettings()
-                    1 -> showUpdates()
-                    2 -> showAbout()
+                    1 -> showDockManager()
+                    2 -> showUpdates()
+                    3 -> showAbout()
                 }
             }.show()
+    }
+
+    private fun showDockManager() {
+        val dock = workspace.snapshot().dock.toMutableList()
+        val labels = dock.map { packageName ->
+            try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString() }
+            catch (_: Exception) { packageName }
+        }.toTypedArray()
+        val builder = AlertDialog.Builder(this).setTitle("Aplicativos favoritos do dock")
+        builder.setItems(labels) { _, index ->
+            val packageName = dock[index]
+            val label = labels[index]
+            val actions = mutableListOf<String>()
+            if (index > 0) actions += "Mover para a esquerda"
+            if (index < dock.lastIndex) actions += "Mover para a direita"
+            actions += "Desafixar do dock"
+            AlertDialog.Builder(this).setTitle(label)
+                .setItems(actions.toTypedArray()) { _, action ->
+                    val selected = actions[action]
+                    when (selected) {
+                        "Mover para a esquerda" -> {
+                            val swap = dock[index - 1]
+                            dock[index - 1] = dock[index]
+                            dock[index] = swap
+                            workspace.reorderDock(dock)
+                        }
+                        "Mover para a direita" -> {
+                            val swap = dock[index + 1]
+                            dock[index + 1] = dock[index]
+                            dock[index] = swap
+                            workspace.reorderDock(dock)
+                        }
+                        "Desafixar do dock" -> workspace.unpinFromDock(packageName)
+                    }
+                    refreshDock()
+                    showDockManager()
+                }.show()
+        }
+        builder.setNeutralButton("Adicionar aplicativo") { _, _ ->
+            val apps = try {
+                @Suppress("DEPRECATION")
+                packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                    .filter { packageManager.getLaunchIntentForPackage(it.packageName) != null }
+                    .sortedBy { packageManager.getApplicationLabel(it).toString().lowercase(Locale("pt", "BR")) }
+            } catch (_: Exception) { emptyList() }
+            val available = apps.filter { it.packageName !in dock }
+            val names = available.map { packageManager.getApplicationLabel(it).toString() }.toTypedArray()
+            AlertDialog.Builder(this).setTitle("Adicionar ao dock")
+                .setItems(names) { _, selected ->
+                    if (workspace.pinToDock(available[selected].packageName)) {
+                        refreshDock()
+                        Toast.makeText(this, "Aplicativo fixado no dock.", Toast.LENGTH_SHORT).show()
+                    } else Toast.makeText(this, "O dock já tem cinco aplicativos.", Toast.LENGTH_LONG).show()
+                    showDockManager()
+                }.setNegativeButton("Cancelar", null).show()
+        }
+        builder.setPositiveButton("Concluir") { _, _ -> showHome() }
+        builder.show()
+    }
+
+    private fun refreshDock() {
+        if (::root.isInitialized && root.childCount > 1) root.removeViewAt(root.childCount - 1)
+        if (::root.isInitialized) buildBottomNavigation()
     }
 
     private fun showUtilitiesMenu() {
