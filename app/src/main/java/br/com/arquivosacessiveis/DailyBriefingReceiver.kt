@@ -49,8 +49,7 @@ class DailyBriefingReceiver : AndroidBroadcastReceiver() {
             } catch (_: Exception) {
                 // The launcher remains usable even when a remote source is unavailable.
             } finally {
-                DailyBriefingScheduler.schedule(context)
-                pending.finish()
+                try { DailyBriefingScheduler.schedule(context) } finally { pending.finish() }
             }
         }.start()
     }
