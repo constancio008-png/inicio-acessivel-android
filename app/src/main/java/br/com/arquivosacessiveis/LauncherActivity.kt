@@ -48,6 +48,8 @@ import java.util.Locale
 class LauncherActivity : ComponentActivity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
+    private lateinit var workspace: WorkspaceRepository
+    private var currentDesktopPage = 0
     private var installedApps: List<ApplicationInfo> = emptyList()
     private var latestVersionName = ""
     private var latestVersionCode = 0L
@@ -91,7 +93,8 @@ class LauncherActivity : ComponentActivity() {
         window.statusBarColor = navy
         window.navigationBarColor = navy
         createUpdateChannel()
-        buildShell()
+        workspace = WorkspaceRepository(this)
+        val launchable = try {\n            @Suppress("DEPRECATION")\n            packageManager.getInstalledApplications(PackageManager.GET_META_DATA)\n                .map { it.packageName }\n                .filter { packageManager.getLaunchIntentForPackage(it) != null }\n        } catch (_: Exception) { emptyList() }\n        workspace.initializeIfNeeded(launchable)\n        buildShell()
         if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) showUpdates() else showHome()
     }
 
@@ -164,59 +167,58 @@ class LauncherActivity : ComponentActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(5), dp(7), dp(5), dp(7))
             setBackgroundColor(white)
             elevation = dp(10).toFloat()
+            contentDescription = "Barra inferior: aplicativos favoritos e controles da tela inicial"
         }
-        listOf(
-            Triple("⌂", "Início", { showHome() }),
-            Triple("▦", "Aplicativos", { showDrawer() }),
-            Triple("▤", "Arquivos", { openFileManager() }),
-            Triple("↻", "Atualizações", { showUpdates() })
-        ).forEach { item ->
-            val tab = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
+        val dock = workspace.snapshot().dock
+        dock.forEach { packageName ->
+            val label = try {
+                packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+            } catch (_: Exception) { packageName }
+            val item = TextView(this).apply {
+                text = label
+                textSize = 10f
                 gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ink)
                 isClickable = true
                 isFocusable = true
                 isSoundEffectsEnabled = true
-                setPadding(dp(5), dp(5), dp(5), dp(5))
-                contentDescription = "Aba ${item.second}. Botão para abrir esta área."
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                accessibilityDelegate = object : View.AccessibilityDelegate() {
-                    override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
-                        super.onInitializeAccessibilityNodeInfo(host, info)
-                        info.className = Button::class.java.name
-                        info.isClickable = true
-                    }
-                }
-                ViewCompat.setStateDescription(this, if (item.second == activeSection) "Selecionada" else "Não selecionada")
+                contentDescription = "$label, aplicativo favorito no dock. Toque duas vezes para abrir."
+                setOnClickListener { launchDesktopApp(packageName) }
+            }
+            try {
+                val icon = packageManager.getApplicationIcon(packageName)
+                item.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null)
+                item.compoundDrawablePadding = dp(3)
+            } catch (_: Exception) {}
+            bar.addView(item, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }
+        fun control(symbol: String, label: String, description: String, action: () -> Unit) {
+            val item = TextView(this).apply {
+                text = "$symbol\n$label"
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(blue)
+                isClickable = true
+                isFocusable = true
+                isSoundEffectsEnabled = true
+                contentDescription = description
                 setOnClickListener {
-                    selectSection(item.second)
                     playSoundEffect(SoundEffectConstants.CLICK)
-                    item.third()
+                    action()
                 }
             }
-            tab.addView(TextView(this).apply {
-                text = item.first
-                textSize = 23f
-                gravity = Gravity.CENTER
-                setTextColor(blue)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            })
-            tab.addView(TextView(this).apply {
-                text = item.second
-                textSize = 12f
-                setTypeface(null, Typeface.BOLD)
-                gravity = Gravity.CENTER
-                setTextColor(ink)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            })
-            navigationTabs[item.second] = tab
-            bar.addView(tab, LinearLayout.LayoutParams(0, dp(58), 1f))
+            bar.addView(item, LinearLayout.LayoutParams(0, dp(58), 1f))
         }
+        control("▦", "Apps", "Abrir gaveta de aplicativos", { showDrawer() })
+        control("⌂", "Início", "Menu da tela inicial", { showHomeMenu() })
+        control("▤", "Utilitários", "Abrir menu de utilitários", { showUtilitiesMenu() })
         root.addView(bar)
-        selectSection(activeSection)
     }
 
     private fun addHero(kicker: String, title: String, detail: String) {
@@ -417,44 +419,187 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun showHome() {
-        selectSection("Início")
         content.removeAllViews()
-        setCurrentPane("Início")
-        addComposeHomeBanner()
-        sectionTitle("Acesso rápido", "Escolha uma área para continuar.")
-        addTileGrid(listOf(
-            Triple("▦", "Aplicativos") { showDrawer() },
-            Triple("▤", "Meus arquivos") { openFileManager() },
-            Triple("↻", "Atualizações") { showUpdates() },
-            Triple("◉", "Acessibilidade") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-            Triple("⚙", "Configurações") { startActivity(Intent(Settings.ACTION_SETTINGS)) },
-            Triple("ⓘ", "Sobre o launcher") { showAbout() }
-        ))
-        sectionTitle("Leitor de telas avançado", "Conheça e gerencie a integração com o SandFly.")
-        addTileGrid(listOf(
-            Triple("✦", "SandFly") { showSandFlyOptions() }
-        ))
-        val statusCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(15), dp(17), dp(15))
-            background = rounded(Color.rgb(231, 239, 252), 18f)
+        setCurrentPane("Área de trabalho do Android Space")
+        val available = try {
+            @Suppress("DEPRECATION")
+            packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                .map { it.packageName }
+                .filter { packageManager.getLaunchIntentForPackage(it) != null }
+        } catch (_: Exception) { emptyList() }
+        workspace.initializeIfNeeded(available)
+        val snapshot = workspace.snapshot()
+        if (snapshot.pageCount ==  0) {
+            addHero("Android Space", "Sua área de trabalho", "Adicione aplicativos pela gaveta para começar.")
+        } else {
+            currentDesktopPage = currentDesktopPage.coerceIn(0, snapshot.pageCount - 1)
+            addHero("ANDROID SPACE", "Sua área de trabalho", "Seus aplicativos, organizados em páginas que aparecem conforme você adiciona novos itens.")
+            val pageHeader = TextView(this).apply {
+                text = "Tela inicial ${currentDesktopPage + 1} de ${snapshot.pageCount}"
+                textSize = 18f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(ink)
+                contentDescription = "Tela inicial, página ${currentDesktopPage + 1} de ${snapshot.pageCount}"
+                markHeading(this)
+                setPadding(dp(2), dp(4), dp(2), dp(12))
+            }
+            content.addView(pageHeader)
+            val pageApps = snapshot.pages.getOrNull(currentDesktopPage).orEmpty()
+            val grid = GridLayout(this).apply {
+                columnCount = 3
+                rowCount = 4
+                useDefaultMargins = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            }
+            pageApps.forEach { app ->
+                val label = try {
+                    packageManager.getApplicationLabel(packageManager.getApplicationInfo(app.packageName, 0)).toString()
+                } catch (_: Exception) { app.packageName }
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(5), dp(8), dp(5), dp(8))
+                    background = rounded(white, 17f, Color.rgb(226, 233, 243))
+                    isClickable = true
+                    isFocusable = true
+                    isSoundEffectsEnabled = true
+                    contentDescription = "$label. Aplicativo na página ${currentDesktopPage + 1}. Toque duas vezes para abrir. Pressione e segure para ver ações."
+                    setOnClickListener { launchDesktopApp(app.packageName) }
+                    setOnLongClickListener {
+                        showDesktopAppActions(app.packageName, label)
+                        true
+                    }
+                }
+                val iconView = TextView(this).apply {
+                    text = "●"
+                    textSize = 24f
+                    gravity = Gravity.CENTER
+                    setTextColor(blue)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    try {
+                        setCompoundDrawablesWithIntrinsicBounds(null, packageManager.getApplicationIcon(app.packageName), null, null)
+                        compoundDrawablePadding = dp(2)
+                    } catch (_: Exception) {}
+                }
+                cell.addView(iconView, LinearLayout.LayoutParams(dp(52), dp(52)))
+                cell.addView(TextView(this).apply {
+                    text = label
+                    textSize = 11f
+                    maxLines = 2
+                    gravity = Gravity.CENTER
+                    setTextColor(ink)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                })
+                val params = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = dp(94)
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(3), dp(3), dp(3), dp(3))
+                }
+                grid.addView(cell, params)
+            }
+            content.addView(grid, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+            val pager = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(0, dp(14), 0, dp(10))
+            }
+            val previous = Button(this).apply {
+                text = "Página anterior"
+                contentDescription = "Ir para a página anterior"
+                isEnabled = currentDesktopPage > 0
+                setOnClickListener {
+                    currentDesktopPage--
+                    showHome()
+                    content.announceForAccessibility("Tela inicial, página ${currentDesktopPage + 1} de ${snapshot.pageCount}")
+                }
+            }
+            val next = Button(this).apply {
+                text = "Próxima página"
+                contentDescription = "Ir para a próxima página"
+                isEnabled = currentDesktopPage < snapshot.pageCount - 1
+                setOnClickListener {
+                    currentDesktopPage++
+                    showHome()
+                    content.announceForAccessibility("Tela inicial, página ${currentDesktopPage + 1} de ${snapshot.pageCount}")
+                }
+            }
+            pager.addView(previous, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            pager.addView(next, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            content.addView(pager)
         }
-        statusCard.addView(TextView(this).apply {
-            text = "CENTRAL DE ATUALIZAÇÕES"
-            textSize = 11f
-            letterSpacing = 0.1f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(blue)
-        })
-        statusCard.addView(TextView(this).apply {
-            text = updateStatus
-            textSize = 15f
-            setTextColor(ink)
-            setPadding(0, dp(6), 0, 0)
-        })
-        content.addView(statusCard, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
-        })
+        val hint = TextView(this).apply {
+            text = "Dica: pressione e segure um aplicativo para mover, remover da área de trabalho ou desinstalar."
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+        }
+        content.addView(hint)
+    }
+
+    private fun launchDesktopApp(packageName: String) {
+        try {
+            packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it) }
+        } catch (_: Exception) {
+            Toast.makeText(this, "Não foi possível abrir este aplicativo.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showDesktopAppActions(packageName: String, label: String) {
+        val options = arrayOf("Mover para outra página", "Remover da área de trabalho", "Desinstalar aplicativo")
+        AlertDialog.Builder(this)
+            .setTitle(label)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        val snapshot = workspace.snapshot()
+                        val choices = (0 until minOf(WorkspaceRepository.MAX_PAGES, snapshot.pageCount + 1))
+                            .map { "Página ${it + 1}" }.toTypedArray()
+                        AlertDialog.Builder(this).setTitle("Mover $label para")
+                            .setItems(choices) { _, target ->
+                                if (workspace.moveToPage(packageName, target)) {
+                                    currentDesktopPage = target
+                                    showHome()
+                                } else Toast.makeText(this, "Não há espaço nessa página.", Toast.LENGTH_SHORT).show()
+                            }.show()
+                    }
+                    1 -> {
+                        workspace.removeFromDesktop(packageName)
+                        currentDesktopPage = 0
+                        showHome()
+                    }
+                    2 -> {
+                        val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName"))
+                        try { startActivity(intent) } catch (_: Exception) {
+                            Toast.makeText(this, "O Android não permitiu abrir a desinstalação.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }.show()
+    }
+
+    private fun showHomeMenu() {
+        AlertDialog.Builder(this).setTitle("Menu da tela inicial")
+            .setItems(arrayOf("Configurações da tela inicial", "Atualizações e comunicados", "Sobre o Android Space")) { _, which ->
+                when (which) {
+                    0 -> showHomeSettings()
+                    1 -> showUpdates()
+                    2 -> showAbout()
+                }
+            }.show()
+    }
+
+    private fun showUtilitiesMenu() {
+        AlertDialog.Builder(this).setTitle("Utilitários")
+            .setItems(arrayOf("Gerenciador de arquivos")) { _, _ -> openFileManager() }
+            .show()
+    }
+
+    private fun showHomeSettings() {
+        AlertDialog.Builder(this).setTitle("Configurações da tela inicial")
+            .setMessage("As opções de notícias diárias e previsão do tempo serão adicionadas nesta área durante a refatoração.")
+            .setPositiveButton("Entendi", null)
+            .show()
     }
 
     private fun showDrawer() {
