@@ -9,7 +9,7 @@ on:
         options:
           - beta
           - alfa
-        default: beta:
+        default: beta
 permissions:
   contents: write
 concurrency:
