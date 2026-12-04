@@ -94,7 +94,14 @@ class LauncherActivity : ComponentActivity() {
         window.navigationBarColor = navy
         createUpdateChannel()
         workspace = WorkspaceRepository(this)
-        val launchable = try {\n            @Suppress("DEPRECATION")\n            packageManager.getInstalledApplications(PackageManager.GET_META_DATA)\n                .map { it.packageName }\n                .filter { packageManager.getLaunchIntentForPackage(it) != null }\n        } catch (_: Exception) { emptyList() }\n        workspace.initializeIfNeeded(launchable)\n        buildShell()
+        val launchable = try {
+            @Suppress("DEPRECATION")
+            packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                .map { it.packageName }
+                .filter { packageManager.getLaunchIntentForPackage(it) != null }
+        } catch (_: Exception) { emptyList() }
+        workspace.initializeIfNeeded(launchable)
+        buildShell()
         if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) showUpdates() else showHome()
     }
 
