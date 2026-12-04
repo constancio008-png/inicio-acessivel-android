@@ -1,4 +1,4 @@
-name: Compilar APK - Início Acessível
+name: Publicar versão oficial - Android Space
 on:
   push:
     branches: [ main ]
@@ -130,11 +130,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Início Acessível v${{ env.VERSION }}-${{ github.run_number }}
+          name: Android Space v${{ env.VERSION }}
           body: |
-            APK assinado com a keystore permanente do Início Acessível.
+            Versão oficial do Android Space, assinada com a chave permanente.
             O arquivo Inicio-Acessivel.apk é o endereço de download direto usado pelo manifesto de atualizações.
-          prerelease: true
+          prerelease: false
           files: |
             release/Inicio-Acessivel.apk
             release/Inicio-Acessivel.apk.sha256
