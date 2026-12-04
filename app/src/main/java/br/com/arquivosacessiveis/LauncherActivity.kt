@@ -835,6 +835,17 @@ class LauncherActivity : ComponentActivity() {
                     setPadding(dp(12), 0, 0, 0)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(Button(this).apply {
+                    text = "Adicionar"
+                    contentDescription = "Adicionar $label à área de trabalho"
+                    setOnClickListener {
+                        if (workspace.addToDesktop(info.packageName)) {
+                            Toast.makeText(this@LauncherActivity, "$label adicionado à área de trabalho.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this@LauncherActivity, "A área de trabalho atingiu o limite de cinco páginas.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46)))
                 list.addView(row, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     bottomMargin = dp(7)
                 })
