@@ -757,6 +757,12 @@ class LauncherActivity : ComponentActivity() {
             addView(showWeather)
             addView(timeLabel)
             addView(chooseTime)
+            addView(TextView(this@LauncherActivity).apply {
+                text = "Privacidade: a localização só será consultada se você ativar a previsão do tempo e autorizar a permissão. As coordenadas são enviadas ao serviço Open-Meteo para obter a previsão; o Android Space guarda o resumo do clima, não as coordenadas."
+                textSize = 12f
+                setTextColor(muted)
+                setPadding(0, dp(12), 0, dp(4))
+            })
         }
         AlertDialog.Builder(this)
             .setTitle("Configurações da tela inicial")
