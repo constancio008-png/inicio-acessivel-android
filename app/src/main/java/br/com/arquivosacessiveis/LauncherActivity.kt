@@ -11,6 +11,7 @@ import androidx.core.content.FileProvider
 import android.os.Looper
 import android.os.Handler
 import android.app.ProgressDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -28,6 +29,7 @@ import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.LinearLayout
@@ -43,6 +45,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.Calendar
 
 /** Android Space — launcher Android nativo, com alvos grandes e rótulos para TalkBack. */
 class LauncherActivity : ComponentActivity() {
@@ -112,6 +115,7 @@ class LauncherActivity : ComponentActivity() {
         noticeHandler.removeCallbacks(noticePoll)
         checkForUpdates(false)
         checkForNotices()
+        DailyBriefingScheduler.schedule(this)
         updateHandler.postDelayed(updatePoll, UPDATE_POLL_INTERVAL)
         noticeHandler.postDelayed(noticePoll, NOTICE_POLL_INTERVAL)
     }
@@ -603,10 +607,100 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun showHomeSettings() {
-        AlertDialog.Builder(this).setTitle("Configurações da tela inicial")
-            .setMessage("As opções de notícias diárias e previsão do tempo serão adicionadas nesta área durante a refatoração.")
-            .setPositiveButton("Entendi", null)
+        val prefs = getSharedPreferences(DailyBriefingReceiver.PREFS, MODE_PRIVATE)
+        val news = CheckBox(this).apply {
+            text = "Receber notícias uma vez por dia"
+            isChecked = prefs.getBoolean(DailyBriefingReceiver.KEY_NEWS_ENABLED, true)
+            textSize = 15f
+        }
+        val weather = CheckBox(this).apply {
+            text = "Consultar previsão do tempo da minha cidade"
+            isChecked = prefs.getBoolean(DailyBriefingReceiver.KEY_WEATHER_ENABLED, false)
+            textSize = 15f
+        }
+        val showNews = CheckBox(this).apply {
+            text = "Exibir notícias também na área de trabalho"
+            isChecked = prefs.getBoolean("show_news_on_desktop", true)
+            textSize = 15f
+        }
+        val showWeather = CheckBox(this).apply {
+            text = "Exibir previsão do tempo na área de trabalho"
+            isChecked = prefs.getBoolean("show_weather_on_desktop", true)
+            textSize = 15f
+        }
+        val hour = prefs.getInt(DailyBriefingReceiver.KEY_NEWS_HOUR, 8)
+        val minute = prefs.getInt(DailyBriefingReceiver.KEY_NEWS_MINUTE, 0)
+        val timeLabel = TextView(this).apply {
+            text = "Horário diário: %02d:%02d".format(hour, minute)
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ink)
+            setPadding(0, dp(10), 0, dp(8))
+        }
+        val chooseTime = Button(this).apply {
+            text = "Escolher horário das notícias e do clima"
+            setOnClickListener {
+                TimePickerDialog(this@LauncherActivity, { _, selectedHour, selectedMinute ->
+                    prefs.edit()
+                        .putInt(DailyBriefingReceiver.KEY_NEWS_HOUR, selectedHour)
+                        .putInt(DailyBriefingReceiver.KEY_NEWS_MINUTE, selectedMinute)
+                        .apply()
+                    timeLabel.text = "Horário diário: %02d:%02d".format(selectedHour, selectedMinute)
+                    DailyBriefingScheduler.schedule(this@LauncherActivity)
+                }, prefs.getInt(DailyBriefingReceiver.KEY_NEWS_HOUR, 8),
+                    prefs.getInt(DailyBriefingReceiver.KEY_NEWS_MINUTE, 0), true).show()
+            }
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(news)
+            addView(weather)
+            addView(showNews)
+            addView(showWeather)
+            addView(timeLabel)
+            addView(chooseTime)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Configurações da tela inicial")
+            .setView(container)
+            .setPositiveButton("Salvar") { _, _ ->
+                prefs.edit()
+                    .putBoolean(DailyBriefingReceiver.KEY_NEWS_ENABLED, news.isChecked)
+                    .putBoolean(DailyBriefingReceiver.KEY_WEATHER_ENABLED, weather.isChecked)
+                    .putBoolean("show_news_on_desktop", showNews.isChecked)
+                    .putBoolean("show_weather_on_desktop", showWeather.isChecked)
+                    .apply()
+                if (weather.isChecked &&
+                    checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+                    checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(
+                        arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION),
+                        REQUEST_LOCATION
+                    )
+                } else {
+                    DailyBriefingScheduler.schedule(this)
+                }
+                showHome()
+            }
+            .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_LOCATION) {
+            val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            val prefs = getSharedPreferences(DailyBriefingReceiver.PREFS, MODE_PRIVATE)
+            if (!granted) {
+                prefs.edit().putBoolean(DailyBriefingReceiver.KEY_WEATHER_ENABLED, false).apply()
+                Toast.makeText(this, "Sem localização, a previsão do tempo permanece desativada.", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, "Localização autorizada. A previsão será consultada no horário escolhido.", Toast.LENGTH_LONG).show()
+            }
+            DailyBriefingScheduler.schedule(this)
+            showHome()
+        }
     }
 
     private fun showDrawer() {
@@ -1123,6 +1217,7 @@ class LauncherActivity : ComponentActivity() {
         private const val UPDATE_CHANNEL_ID = "launcher_updates"
         private const val UPDATE_NOTIFICATION_ID = 411
         private const val REQUEST_NOTIFICATIONS = 410
+        private const val REQUEST_LOCATION = 416
         private const val PREFS_NAME = "inicio_acessivel_remote"
         private const val KEY_LAST_OFFERED_VERSION = "last_offered_version"
         private const val KEY_LAST_NOTIFIED_VERSION = "last_notified_version"
