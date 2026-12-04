@@ -483,6 +483,23 @@ class LauncherActivity : ComponentActivity() {
                         val clip = android.content.ClipData.newPlainText("android_space_app", app.packageName)
                         draggedView.startDragAndDrop(clip, View.DragShadowBuilder(draggedView), app.packageName, 0)
                     }
+                    setOnDragListener { _, event ->
+                        when (event.action) {
+                            android.view.DragEvent.ACTION_DRAG_STARTED -> true
+                            android.view.DragEvent.ACTION_DROP -> {
+                                val draggedPackage = event.localState as? String
+                                if (draggedPackage != null && workspace.moveBefore(draggedPackage, app.packageName)) {
+                                    currentDesktopPage = workspace.snapshot().pages.indexOfFirst { page ->
+                                        page.any { it.packageName == draggedPackage }
+                                    }.coerceAtLeast(0)
+                                    showHome()
+                                    content.announceForAccessibility("Aplicativo reposicionado na tela inicial.")
+                                }
+                                true
+                            }
+                            else -> true
+                        }
+                    }
                 }
                 val iconView = TextView(this).apply {
                     text = "●"
