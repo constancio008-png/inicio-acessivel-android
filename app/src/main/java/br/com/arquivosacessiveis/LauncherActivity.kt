@@ -562,6 +562,21 @@ class LauncherActivity : ComponentActivity() {
             pager.addView(previous, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             pager.addView(next, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             content.addView(pager)
+            if (snapshot.pageCount < WorkspaceRepository.MAX_PAGES) {
+                val createPageDrop = TextView(this).apply {
+                    text = "Arraste um aplicativo até aqui para criar a próxima página"
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(blue)
+                    setPadding(dp(12), dp(14), dp(12), dp(14))
+                    background = rounded(Color.rgb(231, 239, 252), 16f)
+                    contentDescription = "Área para soltar um aplicativo e criar a próxima página da tela inicial."
+                }
+                attachPageDropTarget(createPageDrop, snapshot.pageCount)
+                content.addView(createPageDrop, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(4)
+                })
+            }
         }
         val briefingPrefs = getSharedPreferences(DailyBriefingReceiver.PREFS, MODE_PRIVATE)
         if (briefingPrefs.getBoolean("show_weather_on_desktop", true)) {
