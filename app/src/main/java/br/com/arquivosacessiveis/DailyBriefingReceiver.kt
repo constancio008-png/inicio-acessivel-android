@@ -25,6 +25,10 @@ import java.util.Locale
 /** Daily news and local weather briefing, scheduled at the time chosen by the user. */
 class DailyBriefingReceiver : AndroidBroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
+            DailyBriefingScheduler.schedule(context)
+            return
+        }
         val pending = goAsync()
         Thread {
             try {
