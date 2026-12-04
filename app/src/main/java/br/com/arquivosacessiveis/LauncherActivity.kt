@@ -687,15 +687,23 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun showHomeMenu() {
-        AlertDialog.Builder(this).setTitle("Menu da tela inicial")
-            .setItems(arrayOf("Configurações da tela inicial", "Gerenciar aplicativos favoritos do dock", "Atualizações e comunicados", "Sobre o Android Space")) { _, which ->
+        AlertDialog.Builder(this)
+            .setTitle("Menu da tela inicial")
+            .setItems(arrayOf(
+                "Configurações da tela inicial",
+                "Organizar aplicativos favoritos do dock",
+                "Atualizações e comunicados",
+                "Sobre o Android Space"
+            )) { _, which ->
                 when (which) {
                     0 -> showHomeSettings()
                     1 -> showDockManager()
                     2 -> showUpdates()
                     3 -> showAbout()
                 }
-            }.show()
+            }
+            .setNegativeButton("Fechar", null)
+            .show()
     }
 
     private fun showDockManager() {
@@ -762,8 +770,10 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun showUtilitiesMenu() {
-        AlertDialog.Builder(this).setTitle("Utilitários")
-            .setItems(arrayOf("Gerenciador de arquivos")) { _, _ -> openFileManager() }
+        AlertDialog.Builder(this)
+            .setTitle("Utilitários")
+            .setItems(arrayOf("Abrir gerenciador de arquivos")) { _, _ -> openFileManager() }
+            .setNegativeButton("Voltar", null)
             .show()
     }
 
@@ -871,132 +881,194 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun showDrawer() {
-        selectSection("Aplicativos")
+        activeSection = "Aplicativos"
         content.removeAllViews()
-        setCurrentPane("Aplicativos instalados")
-        addHero("Biblioteca do aparelho", "Seus aplicativos.", "Pesquise pelo nome ou percorra a lista. Toque duas vezes no aplicativo desejado com o TalkBack para abri-lo.")
-        sectionTitle("Todos os aplicativos")
-        val search = EditText(this).apply {
-            hint = "Pesquisar aplicativo"
-            contentDescription = "Pesquisar entre os aplicativos instalados"
-            textSize = 16f
-            setSingleLine(true)
-            setPadding(dp(15), dp(13), dp(15), dp(13))
-            background = rounded(white, 16f, Color.rgb(210, 220, 235))
-        }
-        content.addView(search, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            bottomMargin = dp(12)
-        })
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(list)
+        setCurrentPane("Gaveta de aplicativos")
+
+        // Na gaveta, os aplicativos ocupam a área principal e substituem o dock.
+        if (root.childCount > 1) root.removeViewAt(root.childCount - 1)
+
         installedApps = try {
             @Suppress("DEPRECATION")
             packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
                 .filter { packageManager.getLaunchIntentForPackage(it.packageName) != null }
-                .sortedBy { packageManager.getApplicationLabel(it).toString().lowercase(Locale("pt", "BR")) }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) {
+                    packageManager.getApplicationLabel(it).toString()
+                })
         } catch (_: Exception) { emptyList() }
 
+        val grid = GridLayout(this).apply {
+            columnCount = 3
+            useDefaultMargins = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = "Aplicativos instalados, em ordem alfabética"
+        }
+        content.addView(grid, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+
         fun render(query: String) {
-            list.removeAllViews()
-            val matches = installedApps.filter {
-                packageManager.getApplicationLabel(it).toString().contains(query, ignoreCase = true)
+            grid.removeAllViews()
+            val matches = installedApps.filter { info ->
+                packageManager.getApplicationLabel(info).toString().contains(query, ignoreCase = true)
             }
-            list.addView(TextView(this).apply {
-                text = "${matches.size} aplicativo(s)"
-                textSize = 13f
-                setTextColor(muted)
-                setPadding(dp(4), dp(5), dp(4), dp(10))
-                contentDescription = "${matches.size} aplicativos encontrados"
-            })
             matches.forEach { info ->
                 val label = packageManager.getApplicationLabel(info).toString()
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(13), dp(10), dp(13), dp(10))
-                    background = rounded(white, 16f, Color.rgb(226, 233, 243))
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(5), dp(9), dp(5), dp(9))
+                    background = rounded(white, 15f, Color.rgb(226, 233, 243))
                     isClickable = true
                     isFocusable = true
                     isSoundEffectsEnabled = true
-                    contentDescription = "Aplicativo $label. Instalado. Botão para abrir."
-                    ViewCompat.setStateDescription(this, "Instalado e disponível")
-                    accessibilityDelegate = object : View.AccessibilityDelegate() {
-                        override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
-                            super.onInitializeAccessibilityNodeInfo(host, info)
-                            info.className = Button::class.java.name
-                            info.isClickable = true
-                        }
-                    }
+                    contentDescription = "$label. Toque duas vezes para abrir."
                     setOnClickListener {
                         playSoundEffect(SoundEffectConstants.CLICK)
                         packageManager.getLaunchIntentForPackage(info.packageName)?.let { startActivity(it) }
                     }
-                }
-                row.setOnLongClickListener {
-                    AlertDialog.Builder(this)
-                        .setTitle(label)
-                        .setItems(arrayOf("Adicionar à área de trabalho", "Fixar no dock", "Abrir aplicativo")) { _, action ->
-                            when (action) {
-                                0 -> {
-                                    if (workspace.addToDesktop(info.packageName)) {
-                                        Toast.makeText(this, "$label adicionado à área de trabalho.", Toast.LENGTH_SHORT).show()
-                                    } else Toast.makeText(this, "A área de trabalho atingiu o limite de cinco páginas.", Toast.LENGTH_LONG).show()
+                    setOnLongClickListener {
+                        AlertDialog.Builder(this@LauncherActivity)
+                            .setTitle(label)
+                            .setItems(arrayOf("Adicionar à área de trabalho", "Fixar no dock", "Abrir aplicativo")) { _, action ->
+                                when (action) {
+                                    0 -> {
+                                        if (workspace.addToDesktop(info.packageName)) {
+                                            Toast.makeText(this@LauncherActivity, "$label adicionado à área de trabalho.", Toast.LENGTH_SHORT).show()
+                                        } else Toast.makeText(this@LauncherActivity, "A área de trabalho atingiu o limite de cinco páginas.", Toast.LENGTH_LONG).show()
+                                    }
+                                    1 -> {
+                                        if (!workspace.pinToDock(info.packageName)) Toast.makeText(this@LauncherActivity, "O dock está cheio ou este aplicativo já está fixado.", Toast.LENGTH_SHORT).show()
+                                        showHome()
+                                    }
+                                    2 -> launchDesktopApp(info.packageName)
                                 }
-                                1 -> {
-                                    if (!workspace.pinToDock(info.packageName)) Toast.makeText(this, "O dock está cheio ou este aplicativo já está fixado.", Toast.LENGTH_SHORT).show()
-                                    showHome()
-                                }
-                                2 -> launchDesktopApp(info.packageName)
                             }
-                        }.show()
-                    true
-                }
-                val appIcon = try { packageManager.getApplicationIcon(info) } catch (_: Exception) { null }
-                val iconView = TextView(this).apply {
-                    text = if (appIcon == null) "●" else ""
-                    textSize = 23f
-                    setTextColor(blue)
-                    gravity = Gravity.CENTER
-                    if (appIcon != null) setCompoundDrawablesWithIntrinsicBounds(appIcon, null, null, null)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
-                row.addView(iconView, LinearLayout.LayoutParams(dp(42), dp(42)))
-                row.addView(TextView(this).apply {
-                    text = label
-                    textSize = 16f
-                    setTypeface(null, Typeface.BOLD)
-                    setTextColor(ink)
-                    setPadding(dp(12), 0, 0, 0)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(Button(this).apply {
-                    text = "Adicionar"
-                    contentDescription = "Adicionar $label à área de trabalho"
-                    setOnClickListener {
-                        if (workspace.addToDesktop(info.packageName)) {
-                            Toast.makeText(this@LauncherActivity, "$label adicionado à área de trabalho.", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(this@LauncherActivity, "A área de trabalho atingiu o limite de cinco páginas.", Toast.LENGTH_LONG).show()
-                        }
+                            .setNegativeButton("Voltar", null)
+                            .show()
+                        true
                     }
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46)))
-                list.addView(row, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = dp(7)
-                })
+                }
+                val icon = try { packageManager.getApplicationIcon(info) } catch (_: Exception) { null }
+                val iconView = TextView(this).apply {
+                    text = if (icon == null) "●" else ""
+                    textSize = 26f
+                    gravity = Gravity.CENTER
+                    setTextColor(blue)
+                    if (icon != null) setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                cell.addView(iconView, LinearLayout.LayoutParams(dp(52), dp(52)))
+                cell.addView(TextView(this).apply {
+                    text = label
+                    textSize = 12f
+                    maxLines = 2
+                    gravity = Gravity.CENTER
+                    setTextColor(ink)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+                val params = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = dp(106)
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(3), dp(3), dp(3), dp(3))
+                }
+                grid.addView(cell, params)
             }
-            if (matches.isEmpty()) list.addView(TextView(this).apply {
-                text = "Nenhum aplicativo encontrado. Experimente outro termo."
-                textSize = 15f
-                setTextColor(muted)
-                setPadding(dp(8), dp(20), dp(8), dp(20))
+            if (matches.isEmpty()) {
+                grid.addView(TextView(this).apply {
+                    text = "Nenhum aplicativo encontrado."
+                    textSize = 15f
+                    setTextColor(muted)
+                    contentDescription = "Nenhum aplicativo encontrado"
+                    setPadding(dp(8), dp(20), dp(8), dp(20))
+                }, GridLayout.LayoutParams().apply { columnSpec = GridLayout.spec(0, 3) })
+            }
+        }
+
+        val search = EditText(this).apply {
+            hint = "Nome do aplicativo"
+            contentDescription = "Campo de pesquisa de aplicativos"
+            textSize = 14f
+            setSingleLine(true)
+            setSelectAllOnFocus(false)
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = rounded(canvas, 14f, Color.rgb(210, 220, 235))
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    render(s?.toString().orEmpty())
+                }
+                override fun afterTextChanged(s: Editable?) {}
             })
         }
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { render(s?.toString().orEmpty()) }
-            override fun afterTextChanged(s: Editable?) {}
+
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            setBackgroundColor(white)
+            elevation = dp(10).toFloat()
+            contentDescription = "Controles da gaveta: pesquisar, pesquisa por voz e voltar"
+        }
+        bar.addView(search, LinearLayout.LayoutParams(0, dp(48), 1f))
+        fun drawerControl(symbol: String, label: String, description: String, action: () -> Unit) {
+            bar.addView(Button(this).apply {
+                text = symbol
+                contentDescription = description
+                textSize = 17f
+                minWidth = dp(48)
+                minHeight = dp(48)
+                setPadding(dp(5), 0, dp(5), 0)
+                setOnClickListener {
+                    playSoundEffect(SoundEffectConstants.CLICK)
+                    action()
+                }
+            }, LinearLayout.LayoutParams(dp(52), dp(48)).apply {
+                marginStart = dp(3)
+            })
+        }
+        drawerControl("⌕", "Pesquisar", "Pesquisar aplicativos", {
+            search.requestFocus()
+            val keyboard = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            keyboard.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
         })
+        drawerControl("🎙", "Pesquisa por voz", "Pesquisar aplicativos por voz", {
+            try {
+                val voice = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                    putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Diga o nome do aplicativo")
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(voice, REQUEST_DRAWER_VOICE)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Pesquisa por voz indisponível neste aparelho.", Toast.LENGTH_LONG).show()
+            }
+        })
+        drawerControl("←", "Voltar", "Fechar gaveta e voltar à tela inicial", { showHome() })
+        root.addView(bar)
         render("")
+    }
+
+    @Deprecated("Deprecated in Android API; kept for broad device compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_DRAWER_VOICE && resultCode == RESULT_OK && activeSection == "Aplicativos") {
+            val spoken = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                // Rebuild the drawer with the recognized query in its search field.
+                showDrawer()
+                val bar = root.getChildAt(root.childCount - 1) as? LinearLayout
+                val field = bar?.getChildAt(0) as? EditText
+                field?.setText(spoken)
+                field?.setSelection(field.text.length)
+                content.announceForAccessibility("Resultados para $spoken")
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Android API; kept for launcher back navigation")
+    override fun onBackPressed() {
+        if (activeSection == "Aplicativos") showHome() else super.onBackPressed()
     }
 
     private fun openFileManager() {
@@ -1416,6 +1488,7 @@ class LauncherActivity : ComponentActivity() {
         private const val UPDATE_NOTIFICATION_ID = 411
         private const val REQUEST_NOTIFICATIONS = 410
         private const val REQUEST_LOCATION = 416
+        private const val REQUEST_DRAWER_VOICE = 417
         private const val PREFS_NAME = "inicio_acessivel_remote"
         private const val KEY_LAST_OFFERED_VERSION = "last_offered_version"
         private const val KEY_LAST_NOTIFIED_VERSION = "last_notified_version"
