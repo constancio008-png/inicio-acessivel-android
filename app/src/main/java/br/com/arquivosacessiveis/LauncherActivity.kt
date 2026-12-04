@@ -1135,9 +1135,48 @@ class LauncherActivity : ComponentActivity() {
                 addInfoCard("Você está atualizado", "Não há uma versão mais nova no servidor.")
             }
         }
+        actionCardButton("Escolher canal de atualizações") { showUpdateChannelPicker() }
+        addInfoCard("Canal selecionado", selectedUpdateChannelLabel())
         actionCardButton("Verificar atualizações agora") { checkForUpdates(true) }
         sectionTitle("Como funciona")
         addInfoCard("Canal oficial", "O aplicativo lê um manifesto JSON no servidor, compara o código da versão e mostra as notas antes de encaminhar o download.")
+    }
+
+    private fun selectedUpdateChannel(): String {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .getString(KEY_UPDATE_CHANNEL, CHANNEL_STABLE) ?: CHANNEL_STABLE
+    }
+
+    private fun selectedUpdateChannelLabel(): String {
+        return if (selectedUpdateChannel() == CHANNEL_DEVELOPMENT)
+            "Canal de desenvolvimento — versões beta e alfa"
+        else "Canal estável — versões oficiais"
+    }
+
+    private fun showUpdateChannelPicker() {
+        val labels = arrayOf(
+            "Canal estável — versões oficiais",
+            "Canal de desenvolvimento — versões beta e alfa"
+        )
+        val values = arrayOf(CHANNEL_STABLE, CHANNEL_DEVELOPMENT)
+        val current = values.indexOf(selectedUpdateChannel()).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("De onde deseja receber atualizações?")
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                    .putString(KEY_UPDATE_CHANNEL, values[which]).apply()
+                dialog.dismiss()
+                latestVersionName = ""
+                latestVersionCode = 0L
+                latestNotes = ""
+                latestDownloadUrl = ""
+                latestSha256 = ""
+                updateStatus = "Canal alterado — consulte novamente"
+                showUpdates()
+                checkForUpdates(true)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun actionCardButton(label: String, action: () -> Unit) {
@@ -1194,7 +1233,9 @@ class LauncherActivity : ComponentActivity() {
             var connection: HttpURLConnection? = null
             try {
                 // Evita que o CDN do GitHub entregue uma cópia antiga do manifesto.
-                val requestUrl = "$UPDATE_MANIFEST_URL?nocache=${System.currentTimeMillis()}"
+                val manifestBaseUrl = if (selectedUpdateChannel() == CHANNEL_DEVELOPMENT)
+                    DEVELOPMENT_UPDATE_MANIFEST_URL else STABLE_UPDATE_MANIFEST_URL
+                val requestUrl = "$manifestBaseUrl?nocache=${System.currentTimeMillis()}"
                 connection = (URL(requestUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10000
                     readTimeout = 10000
@@ -1498,10 +1539,15 @@ class LauncherActivity : ComponentActivity() {
         private const val NOTICE_POLL_INTERVAL = 60 * 1000L
         private const val UPDATE_POLL_INTERVAL = 30 * 60 * 1000L
         private const val EXTRA_OPEN_UPDATES = "open_updates"
+        private const val KEY_UPDATE_CHANNEL = "update_channel"
+        private const val CHANNEL_STABLE = "stable"
+        private const val CHANNEL_DEVELOPMENT = "development"
         // Endpoint JSON público. Repositórios privados exigem autenticação e não podem ser consultados pelo APK.
         private const val NOTICES_URL =
             "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/remote-notices.json"
-        private const val UPDATE_MANIFEST_URL =
+        private const val STABLE_UPDATE_MANIFEST_URL =
             "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/latest.json"
+        private const val DEVELOPMENT_UPDATE_MANIFEST_URL =
+            "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/developer-versions/updates/latest.json"
     }
 }
