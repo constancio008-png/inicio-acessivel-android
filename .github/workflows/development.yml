@@ -1,0 +1,172 @@
+name: Publicar versão de desenvolvimento - Android Space
+on:
+  workflow_dispatch:
+    inputs:
+      release_stage:
+        description: 'Tipo da compilação experimental'
+        required: true
+        type: choice
+        options:
+          - beta
+          - alfa
+        default: beta:
+permissions:
+  contents: write
+concurrency:
+  group: android-space-development-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar se a assinatura permanente está configurada
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" || -z "$ANDROID_KEY_ALIAS" || -z "$ANDROID_KEY_PASSWORD" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Assinatura permanente ainda não configurada. Nenhum APK será publicado e o manifesto permanecerá inalterado."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Secrets de assinatura encontrados. A keystore será validada antes da compilação."
+          fi
+
+      - name: Informar que a publicação está aguardando a chave
+        if: steps.signing.outputs.ready != 'true'
+        run: |
+          echo "Publicação pausada com segurança: configure os quatro secrets ANDROID_* para habilitar o APK assinado."
+          echo "Nenhuma chave será criada novamente a cada execução."
+
+      - name: Baixar código
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle
+        if: steps.signing.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Instalar Android SDK
+        if: steps.signing.outputs.ready == 'true'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Instalar plataforma e ferramentas Android
+        if: steps.signing.outputs.ready == 'true'
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Preparar e validar keystore permanente
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/inicio-acessivel-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "Keystore válida e alias encontrado."
+
+      - name: Compilar APK release assinado
+        if: steps.signing.outputs.ready == 'true'
+        run: gradle assembleRelease
+
+      - name: Verificar assinatura do APK
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          KEYTOOL_FP=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')
+          APK_FP=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print toupper($2); exit}')
+          if [[ -z "$KEYTOOL_FP" || -z "$APK_FP" || "$KEYTOOL_FP" != "$APK_FP" ]]; then
+            echo "::error::A assinatura do APK não corresponde ao certificado da keystore configurada."
+            exit 1
+          fi
+          echo "Certificado do APK corresponde à keystore permanente."
+
+      - name: Preparar APK com nome e versão
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          VERSION=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d '"' -f 2)
+          VERSION_CODE=$(grep -o 'versionCode = [0-9]*' app/build.gradle.kts | awk '{print $3}')
+          mkdir -p release
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "release/Inicio-Acessivel-v${VERSION}-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release/Inicio-Acessivel.apk"
+          sha256sum release/Inicio-Acessivel.apk | cut -d ' ' -f 1 > release/Inicio-Acessivel.apk.sha256
+
+      - name: Guardar APK como artefato de apoio
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: inicio-acessivel-v${{ env.VERSION }}-apk
+          path: release/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar APK para download direto
+        if: steps.signing.outputs.ready == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dev-build-${{ github.run_number }}
+          name: Android Space ${{ inputs.release_stage }} v${{ env.VERSION }}-${{ github.run_number }}
+          body: |
+            Versão experimental do Android Space (${{ inputs.release_stage }}), assinada com a chave permanente. Pode conter falhas.
+            O arquivo Inicio-Acessivel.apk é o endereço de download direto usado pelo manifesto de atualizações.
+          prerelease: true
+          files: |
+            release/Inicio-Acessivel.apk
+            release/Inicio-Acessivel.apk.sha256
+            release/Inicio-Acessivel-v${{ env.VERSION }}-${{ github.run_number }}.apk
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Atualizar manifesto do servidor
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/dev-build-${GITHUB_RUN_NUMBER}/Inicio-Acessivel.apk"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/dev-build-${GITHUB_RUN_NUMBER}"
+          SHA256=$(cat release/Inicio-Acessivel.apk.sha256)
+          jq --arg download "$DOWNLOAD_URL" --arg release "$RELEASE_URL" --arg sha "$SHA256" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg name "$VERSION" --arg stage "${{ inputs.release_stage }}" --argjson code "$VERSION_CODE" \
+            '.channel="development" | .releaseStage=$stage | .versionCode=$code | .versionName=$name | .downloadUrl=$download | .releaseNotesUrl=$release | .sha256=$sha | .publishedAt=$date' \
+            updates/latest.json > updates/latest.tmp
+          mv updates/latest.tmp /tmp/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
+          cp /tmp/latest.json updates/latest.json
+          git add updates/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update latest signed development build manifest"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
