@@ -525,7 +525,10 @@ class LauncherActivity : ComponentActivity() {
                     android.view.DragEvent.ACTION_DRAG_STARTED -> true
                     android.view.DragEvent.ACTION_DROP -> {
                         val packageName = event.localState as? String
-                        if (packageName != null && workspace.moveToPage(packageName, currentDesktopPage)) showHome()
+                        if (packageName != null && workspace.moveToPage(packageName, currentDesktopPage)) {
+                            currentDesktopPage = workspace.snapshot().pages.indexOfFirst { page -> page.any { it.packageName == packageName } }.coerceAtLeast(0)
+                            showHome()
+                        }
                         true
                     }
                     else -> true
@@ -626,9 +629,9 @@ class LauncherActivity : ComponentActivity() {
                 android.view.DragEvent.ACTION_DROP -> {
                     val packageName = event.localState as? String
                     if (packageName != null && workspace.moveToPage(packageName, targetPage)) {
-                        currentDesktopPage = targetPage
+                        currentDesktopPage = workspace.snapshot().pages.indexOfFirst { page -> page.any { it.packageName == packageName } }.coerceAtLeast(0)
                         showHome()
-                        content.announceForAccessibility("Aplicativo movido para a tela inicial ${targetPage + 1}.")
+                        content.announceForAccessibility("Aplicativo movido para a tela inicial ${currentDesktopPage + 1}.")
                     } else {
                         Toast.makeText(this, "Não foi possível mover. Verifique se há espaço na página.", Toast.LENGTH_SHORT).show()
                     }
@@ -660,7 +663,7 @@ class LauncherActivity : ComponentActivity() {
                         AlertDialog.Builder(this).setTitle("Mover $label para")
                             .setItems(choices) { _, target ->
                                 if (workspace.moveToPage(packageName, target)) {
-                                    currentDesktopPage = target
+                                    currentDesktopPage = workspace.snapshot().pages.indexOfFirst { page -> page.any { it.packageName == packageName } }.coerceAtLeast(0)
                                     showHome()
                                 } else Toast.makeText(this, "Não há espaço nessa página.", Toast.LENGTH_SHORT).show()
                             }.show()
