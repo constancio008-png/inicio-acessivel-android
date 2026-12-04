@@ -432,6 +432,7 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun showHome() {
+        activeSection = "Início"
         content.removeAllViews()
         setCurrentPane("Área de trabalho do Android Space")
         val available = try {
