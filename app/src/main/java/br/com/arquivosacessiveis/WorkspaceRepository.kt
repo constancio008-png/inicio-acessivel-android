@@ -101,8 +101,8 @@ class WorkspaceRepository(context: Context) {
     }
 
     fun moveToPage(packageName: String, targetPage: Int): Boolean {
-        if (targetPage !in 0 until MAX_PAGES) return false
         val apps = readApps().toMutableList()
+        if (targetPage !in 0 until requiredPageCount(apps.size)) return false
         val moving = apps.firstOrNull { it.packageName == packageName } ?: return false
         val targetItems = apps.filter { it.page == targetPage && it.packageName != packageName }
         if (targetItems.size >= PAGE_CAPACITY) return false
