@@ -111,6 +111,29 @@ class WorkspaceRepository(context: Context) {
         return true
     }
 
+    fun moveBefore(packageName: String, targetPackage: String): Boolean {
+        if (packageName == targetPackage) return true
+        val apps = readApps()
+        val moving = apps.firstOrNull { it.packageName == packageName } ?: return false
+        val target = apps.firstOrNull { it.packageName == targetPackage } ?: return false
+        val targetItems = apps.count { it.page == target.page }
+        if (moving.page != target.page && targetItems >= PAGE_CAPACITY) return false
+
+        val groups = apps.groupBy { it.page }.toSortedMap()
+            .mapValues { (_, pageApps) -> pageApps.sortedBy { it.position }.toMutableList() }
+            .toMutableMap()
+        groups[moving.page]?.removeAll { it.packageName == packageName }
+        val destination = groups.getOrPut(target.page) { mutableListOf() }
+        val targetIndex = destination.indexOfFirst { it.packageName == targetPackage }
+        if (targetIndex < 0) return false
+        destination.add(targetIndex, moving.copy(page = target.page))
+        val reordered = groups.entries.flatMap { (page, pageApps) ->
+            pageApps.mapIndexed { position, app -> app.copy(page = page, position = position) }
+        }
+        writeApps(reordered)
+        return true
+    }
+
     fun pinToDock(packageName: String): Boolean {
         if (!isLaunchable(packageName)) return false
         val dock = readDock().filterNot { it == packageName }.toMutableList()
