@@ -95,14 +95,8 @@ class WorkspaceRepository(context: Context) {
         val moving = apps.firstOrNull { it.packageName == packageName } ?: return false
         val targetItems = apps.filter { it.page == targetPage && it.packageName != packageName }
         if (targetItems.size >= PAGE_CAPACITY) return false
-        val reordered = apps.filterNot { it.packageName == packageName }
-            .sortedWith(compareBy<DesktopApp> { it.page }.thenBy { it.position })
-            .toMutableList()
-        val insertAt = (targetPage * PAGE_CAPACITY + targetItems.size).coerceAtMost(reordered.size)
-        reordered.add(insertAt, moving.copy(page = targetPage, position = targetItems.size))
-        writeApps(reordered.mapIndexed { index, app ->
-            app.copy(page = index / PAGE_CAPACITY, position = index % PAGE_CAPACITY)
-        })
+        val remaining = apps.filterNot { it.packageName == packageName }
+        writeApps(remaining + moving.copy(page = targetPage, position = targetItems.size))
         return true
     }
 
@@ -146,13 +140,20 @@ class WorkspaceRepository(context: Context) {
     }
 
     private fun writeApps(apps: List<DesktopApp>) {
-        val normalized = apps.distinctBy { it.packageName }.take(PAGE_CAPACITY * MAX_PAGES)
+        val unique = apps.distinctBy { it.packageName }.take(PAGE_CAPACITY * MAX_PAGES)
+        val normalized = unique.groupBy { it.page.coerceIn(0, MAX_PAGES - 1) }
+            .toSortedMap()
+            .values
+            .flatMapIndexed { pageIndex, pageApps ->
+                pageApps.sortedBy { it.position }.take(PAGE_CAPACITY)
+                    .mapIndexed { position, app -> app.copy(page = pageIndex, position = position) }
+            }
         val array = JSONArray()
-        normalized.forEachIndexed { index, app ->
+        normalized.forEach { app ->
             array.put(JSONObject()
                 .put("package", app.packageName)
-                .put("page", index / PAGE_CAPACITY)
-                .put("position", index % PAGE_CAPACITY)
+                .put("page", app.page)
+                .put("position", app.position)
                 .put("manual", app.manuallyAdded))
         }
         prefs.edit().putString(KEY_APPS, array.toString()).apply()
