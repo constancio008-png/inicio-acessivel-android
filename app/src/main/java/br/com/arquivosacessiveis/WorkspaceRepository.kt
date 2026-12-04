@@ -50,20 +50,22 @@ class WorkspaceRepository(context: Context) {
     fun initializeIfNeeded(launchablePackages: List<String>) {
         if (prefs.getBoolean(KEY_INITIALIZED, false)) return
         val available = launchablePackages.distinct().filter(::isLaunchable)
-        val defaults = listOf(
-            "com.google.android.dialer",
-            "com.android.dialer",
-            "com.google.android.apps.messaging",
-            "com.android.messaging",
-            "com.android.chrome",
-            "com.google.android.GoogleCamera",
-            "com.android.camera2"
-        )
-        val chosen = defaults.firstAvailablePerSlot(available).take(PAGE_CAPACITY)
         val collator = Collator.getInstance(Locale("pt", "BR"))
-        val ordered = chosen.sortedWith(compareBy(collator) { appLabel(it) })
-        writeApps(ordered.mapIndexed { index, pkg -> DesktopApp(pkg, 0, index, false) })
-        writeDock(ordered.take(DEFAULT_DOCK_ITEMS).map { it })
+        // The first two pages are populated on first launch. Pages 3–5 are
+        // created only when the user adds enough apps to exceed this capacity.
+        val ordered = available.sortedWith(compareBy(collator) { appLabel(it) })
+            .take(PAGE_CAPACITY * INITIAL_PAGES)
+        writeApps(ordered.mapIndexed { index, pkg ->
+            DesktopApp(pkg, index / PAGE_CAPACITY, index % PAGE_CAPACITY, false)
+        })
+        val preferredDock = listOf(
+            "com.google.android.dialer", "com.android.dialer",
+            "com.google.android.apps.messaging", "com.android.messaging",
+            "com.android.chrome", "com.google.android.GoogleCamera",
+            "com.android.camera2"
+        ).filter { it in available }
+        val dock = (preferredDock + ordered).distinct().take(DEFAULT_DOCK_ITEMS)
+        writeDock(dock)
         prefs.edit().putBoolean(KEY_INITIALIZED, true).apply()
     }
 
@@ -187,7 +189,7 @@ class WorkspaceRepository(context: Context) {
         const val PAGE_CAPACITY = 12
         const val MAX_PAGES = 5
         const val MAX_DOCK_ITEMS = 5
-        private const val DEFAULT_DOCK_ITEMS = 4
+        private const val DEFAULT_DOCK_ITEMS = 4\n        private const val INITIAL_PAGES = 2
         private const val PREFS = "android_space_workspace"
         private const val KEY_APPS = "desktop_apps_v1"
         private const val KEY_DOCK = "dock_apps_v1"
