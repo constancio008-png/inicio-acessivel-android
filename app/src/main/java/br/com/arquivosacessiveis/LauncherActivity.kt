@@ -479,9 +479,9 @@ class LauncherActivity : ComponentActivity() {
                     isSoundEffectsEnabled = true
                     contentDescription = "$label. Aplicativo na página ${currentDesktopPage + 1}. Toque duas vezes para abrir. Pressione e segure e arraste para outra página."
                     setOnClickListener { launchDesktopApp(app.packageName) }
-                    setOnLongClickListener {
+                    setOnLongClickListener { draggedView ->
                         val clip = android.content.ClipData.newPlainText("android_space_app", app.packageName)
-                        startDragAndDrop(clip, View.DragShadowBuilder(this), app.packageName, 0)
+                        draggedView.startDragAndDrop(clip, View.DragShadowBuilder(draggedView), app.packageName, 0)
                     }
                 }
                 val iconView = TextView(this).apply {
