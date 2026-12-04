@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "defaultChannel": "stable",
+  "channels": [
+    {
+      "id": "stable",
+      "name": "Canal estável",
+      "description": "Versões oficiais, recomendadas para todos.",
+      "manifest": "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/latest.json"
+    },
+    {
+      "id": "development",
+      "name": "Canal de desenvolvimento",
+      "description": "Versões beta e alfa em teste. Podem apresentar falhas ou mudanças.",
+      "manifest": "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/developer-versions/updates/latest.json"
+    }
+  ]
+}
