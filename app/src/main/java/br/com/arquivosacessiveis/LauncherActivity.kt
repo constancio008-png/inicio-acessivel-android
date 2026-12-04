@@ -434,6 +434,7 @@ class LauncherActivity : ComponentActivity() {
 
     private fun showHome() {
         activeSection = "Início"
+        if (root.childCount > 1) root.removeViewAt(root.childCount - 1)
         content.removeAllViews()
         setCurrentPane("Área de trabalho do Android Space")
         val available = try {
@@ -622,6 +623,7 @@ class LauncherActivity : ComponentActivity() {
             setPadding(dp(4), dp(8), dp(4), dp(8))
         }
         content.addView(hint)
+        buildBottomNavigation()
     }
 
     private fun attachPageDropTarget(target: View, targetPage: Int) {
