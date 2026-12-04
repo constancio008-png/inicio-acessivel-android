@@ -124,6 +124,7 @@ class LauncherActivity : ComponentActivity() {
 
     override fun onPause() {
         isResumed = false
+        noticeShownThisSession = false
         updateHandler.removeCallbacks(updatePoll)
         noticeHandler.removeCallbacks(noticePoll)
         super.onPause()
