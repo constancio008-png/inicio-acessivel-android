@@ -60,7 +60,7 @@ jobs:
       - name: Instalar plataforma e ferramentas Android
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Configurar assinatura fixa e Godot
+      - name: Preparar assinatura permanente
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -73,18 +73,13 @@ jobs:
           : "${ANDROID_KEYSTORE_PASSWORD:?O secret ANDROID_KEYSTORE_PASSWORD deve existir no repositório}"
           : "${ANDROID_KEY_ALIAS:?O secret ANDROID_KEY_ALIAS deve existir no repositório}"
           : "${ANDROID_KEY_PASSWORD:?O secret ANDROID_KEY_PASSWORD deve existir no repositório}"
-          mkdir -p "$HOME/.android" "$HOME/.config/godot"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
-          [gd_resource type="EditorSettings" format=3]
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "$ANDROID_KEY_ALIAS"
-          export/android/debug_keystore_pass = "$ANDROID_KEYSTORE_PASSWORD"
-          EOF
+          mkdir -p "$RUNNER_TEMP/android-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-signing/release.jks"
+          chmod 600 "$RUNNER_TEMP/android-signing/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/android-signing/release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/android-signing/release.jks" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Importar projeto Godot
         run: |
@@ -93,12 +88,12 @@ jobs:
 
       - name: Exportar APK Android arm64
         run: |
-          "$GODOT_BIN" --headless --verbose --path games/aventura001 --export-debug "Android" games/aventura001/build/Aventura001-v0.1.0-debug.apk
+          "$GODOT_BIN" --headless --verbose --path games/aventura001 --export-release "Android" games/aventura001/build/Aventura001-v0.1.0.apk
 
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
           name: Aventura001-Android-v0.1.0
-          path: games/aventura001/build/Aventura001-v0.1.0-debug.apk
+          path: games/aventura001/build/Aventura001-v0.1.0.apk
           if-no-files-found: error
           retention-days: 30
