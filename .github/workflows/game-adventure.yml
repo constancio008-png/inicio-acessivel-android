@@ -38,19 +38,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Instalar Godot 4.4.1 e templates Android
+      - name: Instalar Godot 4.7.2 e templates Android
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
-          curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          GODOT_VERSION="4.7.2"
+          GODOT_RELEASE="4.7.2-stable"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_RELEASE}"
+          mkdir -p "$TEMPLATE_DIR"
+          curl -L --fail -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           unzip -q godot.zip
-          GODOT_BIN=$(find . -maxdepth 2 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' | head -n 1)
+          GODOT_BIN="$(find . -maxdepth 2 -type f -name "Godot_v${GODOT_VERSION}-stable_linux.x86_64" | head -n 1)"
+          test -n "$GODOT_BIN"
           chmod +x "$GODOT_BIN"
           echo "GODOT_BIN=$GITHUB_WORKSPACE/$GODOT_BIN" >> "$GITHUB_ENV"
-          curl -L --fail -o templates.tpz https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          curl -L --fail -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           unzip -q templates.tpz -d templates
-          cp templates/templates/* "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          cp templates/templates/* "$TEMPLATE_DIR/"
 
       - name: Instalar Android SDK
         uses: android-actions/setup-android@v3
@@ -65,13 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          keytool -genkeypair -v \\
-            -keystore "$HOME/.android/debug.keystore" \\
-            -storepass android \\
-            -alias androiddebugkey \\
-            -keypass android \\
-            -keyalg RSA -keysize 2048 -validity 10000 \\
-            -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
@@ -100,9 +98,30 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-signing/release.jks"
           chmod 600 "$RUNNER_TEMP/android-signing/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/android-signing/release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/android-signing/release.jks" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          export GODOT_RELEASE_KEYSTORE="$RUNNER_TEMP/android-signing/release.jks"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          preset = Path("games/aventura001/export_presets.cfg")
+          text = preset.read_text(encoding="utf-8")
+          values = {
+              "keystore/release": os.environ["GODOT_RELEASE_KEYSTORE"],
+              "keystore/release_user": os.environ["ANDROID_KEY_ALIAS"],
+              "keystore/release_password": os.environ["ANDROID_KEY_PASSWORD"],
+          }
+          for key, value in values.items():
+              escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+              prefix = key + "="
+              lines = text.splitlines()
+              matches = [i for i, line in enumerate(lines) if line.startswith(prefix)]
+              if len(matches) != 1:
+                  raise SystemExit(f"Esperava exatamente uma opção {key} em {preset}")
+              lines[matches[0]] = f'{key}="{escaped}"'
+              text = "\n".join(lines) + "\n"
+          preset.write_text(text, encoding="utf-8")
+          print("Assinatura permanente configurada no preset Android.")
+          PY
 
       - name: Importar projeto Godot
         run: |
