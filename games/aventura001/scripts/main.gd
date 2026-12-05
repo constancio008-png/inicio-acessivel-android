@@ -28,6 +28,7 @@ func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_interface()
+	_start_music()
 	_load_level(0)
 	_say("Bem-vindo a Aventura 001. Ecos do Horizonte. Use os controles na parte inferior para explorar. O botão localizar informa a direção do objetivo.")
 	set_process(true)
@@ -161,8 +162,6 @@ func _add_button(parent: Control, caption: String, callback: Callable, hint: Str
 	var button := Button.new()
 	button.text = caption
 	button.tooltip_text = hint
-	button.accessibility_name = caption
-	button.accessibility_description = hint
 	button.custom_minimum_size = Vector2(0, 62)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 17)
@@ -194,6 +193,18 @@ func _style(color: Color, radius: int) -> StyleBoxFlat:
 	box.content_margin_top = 8
 	box.content_margin_bottom = 8
 	return box
+
+func _start_music() -> void:
+	var music_path := "res://audio/music_theme.wav"
+	if ResourceLoader.exists(music_path):
+		var music := AudioStreamPlayer.new()
+		music.name = "OriginalAtmosphericMusic"
+		music.stream = load(music_path)
+		if music.stream is AudioStreamWAV:
+			music.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		music.volume_db = -14.0
+		add_child(music)
+		music.play()
 
 func _load_level(index: int) -> void:
 	level_index = clampi(index, 0, LEVELS.size() - 1)
@@ -228,6 +239,17 @@ func _load_level(index: int) -> void:
 	light.omni_range = 9
 	world_root.add_child(light)
 	_create_audio_beacon(target)
+	if is_instance_valid(ambience_audio):
+		ambience_audio.queue_free()
+	var ambience_path := "res://audio/ambience_%02d.wav" % (level_index + 1)
+	if ResourceLoader.exists(ambience_path):
+		ambience_audio = AudioStreamPlayer.new()
+		ambience_audio.stream = load(ambience_path)
+		if ambience_audio.stream is AudioStreamWAV:
+			ambience_audio.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		ambience_audio.volume_db = -20.0
+		add_child(ambience_audio)
+		ambience_audio.play()
 	player.global_position = Vector3.ZERO
 	player.rotation = Vector3.ZERO
 	status_label.text = "NÍVEL %d DE 5  •  %s" % [level_index + 1, data["name"]]
