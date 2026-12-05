@@ -1,0 +1,75 @@
+name: RT Games - Aventura 001 Android
+
+on:
+  push:
+    branches:
+      - game-adventure-v1
+    paths:
+      - 'games/aventura001/**'
+      - '.github/workflows/game-adventure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rt-games-aventura001
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    name: Gerar APK Aventura 001
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Gerar efeitos e ambientes em PCM 24 bits
+        run: python games/aventura001/tools/generate_audio.py
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Godot 4.4.1 e templates Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          GODOT_BIN=$(find . -maxdepth 2 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' | head -n 1)
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GITHUB_WORKSPACE/$GODOT_BIN" >> "$GITHUB_ENV"
+          curl -L --fail -o templates.tpz https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -q templates.tpz -d templates
+          cp templates/templates/* "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools;build-tools;35.0.0;platforms;android-35'
+
+      - name: Importar projeto Godot
+        run: |
+          mkdir -p games/aventura001/build
+          "$GODOT_BIN" --headless --editor --path games/aventura001 --import
+
+      - name: Exportar APK Android arm64
+        run: |
+          "$GODOT_BIN" --headless --path games/aventura001 --export-debug "Android" games/aventura001/build/Aventura001-v0.1.0-debug.apk
+
+      - name: Publicar APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aventura001-Android-v0.1.0
+          path: games/aventura001/build/Aventura001-v0.1.0-debug.apk
+          if-no-files-found: error
+          retention-days: 30
