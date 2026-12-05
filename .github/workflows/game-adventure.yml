@@ -63,18 +63,18 @@ jobs:
       - name: Configurar assinatura fixa e Godot
         shell: bash
         env:
-          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
-          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
-          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
-          ANDROID_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          : "${ANDROID_DEBUG_KEYSTORE_BASE64:?Adicione a keystore fixa como secret ANDROID_DEBUG_KEYSTORE_BASE64}"
-          : "${ANDROID_DEBUG_KEYSTORE_PASSWORD:?Adicione a senha em ANDROID_DEBUG_KEYSTORE_PASSWORD}"
-          : "${ANDROID_DEBUG_KEY_ALIAS:?Adicione o alias em ANDROID_DEBUG_KEY_ALIAS}"
-          : "${ANDROID_DEBUG_KEY_PASSWORD:?Adicione a senha da chave em ANDROID_DEBUG_KEY_PASSWORD}"
+          : "${ANDROID_KEYSTORE_BASE64:?O secret ANDROID_KEYSTORE_BASE64 deve existir no repositório}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?O secret ANDROID_KEYSTORE_PASSWORD deve existir no repositório}"
+          : "${ANDROID_KEY_ALIAS:?O secret ANDROID_KEY_ALIAS deve existir no repositório}"
+          : "${ANDROID_KEY_PASSWORD:?O secret ANDROID_KEY_PASSWORD deve existir no repositório}"
           mkdir -p "$HOME/.android" "$HOME/.config/godot"
-          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
@@ -82,8 +82,8 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "$ANDROID_DEBUG_KEY_ALIAS"
-          export/android/debug_keystore_pass = "$ANDROID_DEBUG_KEYSTORE_PASSWORD"
+          export/android/debug_keystore_user = "$ANDROID_KEY_ALIAS"
+          export/android/debug_keystore_pass = "$ANDROID_KEYSTORE_PASSWORD"
           EOF
 
       - name: Importar projeto Godot
