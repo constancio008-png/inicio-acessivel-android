@@ -77,3 +77,30 @@ for index, base in enumerate([55,49,62,46,58], start=1):
               tone(5.0,base*1.5,base*1.48,gain=.10,lowpass=420),
               noise(5.0,gain=.10,cutoff=700))
     write_pcm24(f"ambience_{index:02d}.wav", bed)
+
+# Original cinematic ambient theme: evolving soft pads, not chiptune or 8-bit.
+def cinematic_theme(duration=12.0):
+    count = int(RATE * duration)
+    roots = [110.0, 130.81, 146.83, 98.0]
+    chord_intervals = [1.0, 1.25, 1.5, 2.0]
+    out, filtered = [], 0.0
+    alpha = 900.0 / (900.0 + RATE/(2*math.pi))
+    for i in range(count):
+        t = i / RATE
+        section = min(3, int(t / (duration / 4)))
+        local_t = t - section * (duration / 4)
+        fade_in = min(1.0, t / 1.2)
+        fade_out = min(1.0, (duration - t) / 1.2)
+        swell = 0.78 + 0.22 * math.sin(2 * math.pi * 0.08 * t)
+        sample = 0.0
+        for voice, interval in enumerate(chord_intervals):
+            freq = roots[section] * interval
+            vibrato = 1.0 + 0.0015 * math.sin(2 * math.pi * (0.12 + voice*0.025) * t)
+            sample += math.sin(2*math.pi*freq*vibrato*t + voice*0.37) * (0.12 / (voice + 0.65))
+        air = random.uniform(-1, 1) * 0.012
+        raw = (sample + air) * fade_in * fade_out * swell
+        filtered += alpha * (raw - filtered)
+        out.append(filtered * 0.72)
+    return out
+
+write_pcm24("music_theme.wav", cinematic_theme())
