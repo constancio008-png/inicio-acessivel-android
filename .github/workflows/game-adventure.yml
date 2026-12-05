@@ -60,20 +60,30 @@ jobs:
       - name: Instalar plataforma e ferramentas Android
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Configurar Godot para exportação Android headless
+      - name: Configurar assinatura fixa e Godot
         shell: bash
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+          ANDROID_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.config/godot"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          : "${ANDROID_DEBUG_KEYSTORE_BASE64:?Adicione a keystore fixa como secret ANDROID_DEBUG_KEYSTORE_BASE64}"
+          : "${ANDROID_DEBUG_KEYSTORE_PASSWORD:?Adicione a senha em ANDROID_DEBUG_KEYSTORE_PASSWORD}"
+          : "${ANDROID_DEBUG_KEY_ALIAS:?Adicione o alias em ANDROID_DEBUG_KEY_ALIAS}"
+          : "${ANDROID_DEBUG_KEY_PASSWORD:?Adicione a senha da chave em ANDROID_DEBUG_KEY_PASSWORD}"
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
+          export/android/debug_keystore_user = "$ANDROID_DEBUG_KEY_ALIAS"
+          export/android/debug_keystore_pass = "$ANDROID_DEBUG_KEYSTORE_PASSWORD"
           EOF
 
       - name: Importar projeto Godot
