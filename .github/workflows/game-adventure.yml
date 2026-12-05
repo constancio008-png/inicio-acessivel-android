@@ -60,6 +60,22 @@ jobs:
       - name: Instalar plataforma e ferramentas Android
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Configurar Godot para exportação Android headless
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
       - name: Importar projeto Godot
         run: |
           mkdir -p games/aventura001/build
@@ -67,7 +83,7 @@ jobs:
 
       - name: Exportar APK Android arm64
         run: |
-          "$GODOT_BIN" --headless --path games/aventura001 --export-debug "Android" games/aventura001/build/Aventura001-v0.1.0-debug.apk
+          "$GODOT_BIN" --headless --verbose --path games/aventura001 --export-debug "Android" games/aventura001/build/Aventura001-v0.1.0-debug.apk
 
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
