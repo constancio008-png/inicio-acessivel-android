@@ -81,7 +81,7 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Preparar assinatura permanente
+      - name: Preparar e validar assinatura permanente
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -90,47 +90,50 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          : "${ANDROID_KEYSTORE_BASE64:?O secret ANDROID_KEYSTORE_BASE64 deve existir no repositório}"
-          : "${ANDROID_KEYSTORE_PASSWORD:?O secret ANDROID_KEYSTORE_PASSWORD deve existir no repositório}"
-          : "${ANDROID_KEY_ALIAS:?O secret ANDROID_KEY_ALIAS deve existir no repositório}"
-          : "${ANDROID_KEY_PASSWORD:?O secret ANDROID_KEY_PASSWORD deve existir no repositório}"
-          mkdir -p "$RUNNER_TEMP/android-signing"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-signing/release.jks"
-          chmod 600 "$RUNNER_TEMP/android-signing/release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/android-signing/release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          export GODOT_RELEASE_KEYSTORE="$RUNNER_TEMP/android-signing/release.jks"
-          python - <<'PY'
-          import os
-          from pathlib import Path
-
-          preset = Path("games/aventura001/export_presets.cfg")
-          text = preset.read_text(encoding="utf-8")
-          values = {
-              "keystore/release": os.environ["GODOT_RELEASE_KEYSTORE"],
-              "keystore/release_user": os.environ["ANDROID_KEY_ALIAS"],
-              "keystore/release_password": os.environ["ANDROID_KEY_PASSWORD"],
-          }
-          for key, value in values.items():
-              escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-              prefix = key + "="
-              lines = text.splitlines()
-              matches = [i for i, line in enumerate(lines) if line.startswith(prefix)]
-              if len(matches) != 1:
-                  raise SystemExit(f"Esperava exatamente uma opção {key} em {preset}")
-              lines[matches[0]] = f'{key}="{escaped}"'
-              text = "\n".join(lines) + "\n"
-          preset.write_text(text, encoding="utf-8")
-          print("Assinatura permanente configurada no preset Android.")
-          PY
+          : "${ANDROID_KEYSTORE_BASE64:?Secret ANDROID_KEYSTORE_BASE64 ausente}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Secret ANDROID_KEYSTORE_PASSWORD ausente}"
+          : "${ANDROID_KEY_ALIAS:?Secret ANDROID_KEY_ALIAS ausente}"
+          : "${ANDROID_KEY_PASSWORD:?Secret ANDROID_KEY_PASSWORD ausente}"
+          KEYSTORE_PATH="$RUNNER_TEMP/aventura001-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -certreq -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD" -file "$RUNNER_TEMP/aventura001-key-check.csr" >/dev/null
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "Keystore, alias e senha privada validados."
 
       - name: Importar projeto Godot
         run: |
           mkdir -p games/aventura001/build
           "$GODOT_BIN" --headless --editor --path games/aventura001 --import
 
-      - name: Exportar APK Android arm64
+      - name: Exportar APK Android arm64 sem assinatura
         run: |
-          "$GODOT_BIN" --headless --verbose --path games/aventura001 --export-release "Android" build/Aventura001-v0.1.0.apk
+          "$GODOT_BIN" --headless --verbose --path games/aventura001 --export-release "Android" build/Aventura001-unsigned.apk
+          test -s games/aventura001/build/Aventura001-unsigned.apk
+
+      - name: Assinar APK com apksigner e conferir certificado
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK="games/aventura001/build/Aventura001-unsigned.apk"
+          SIGNED_APK="games/aventura001/build/Aventura001-v0.1.0.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" sign --ks "$ANDROID_KEYSTORE_PATH" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$SIGNED_APK" "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$SIGNED_APK"
+          KEYTOOL_FP=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')
+          APK_FP=$("$APKSIGNER" verify --print-certs "$SIGNED_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print toupper($2); exit}')
+          if [[ -z "$KEYTOOL_FP" || -z "$APK_FP" || "$KEYTOOL_FP" != "$APK_FP" ]]; then
+            echo "::error::O certificado do APK não corresponde à chave permanente configurada."
+            exit 1
+          fi
+          echo "APK assinado e certificado permanente confirmado."
+          rm "$APK"
 
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
