@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           GODOT_VERSION="4.7.2"
           GODOT_RELEASE="4.7.2-stable"
-          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_RELEASE}"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$TEMPLATE_DIR"
           curl -L --fail -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           unzip -q godot.zip
