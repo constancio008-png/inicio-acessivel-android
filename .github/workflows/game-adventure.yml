@@ -130,7 +130,7 @@ jobs:
 
       - name: Exportar APK Android arm64
         run: |
-          "$GODOT_BIN" --headless --verbose --path games/aventura001 --export-release "Android" games/aventura001/build/Aventura001-v0.1.0.apk
+          "$GODOT_BIN" --headless --verbose --path games/aventura001 --export-release "Android" build/Aventura001-v0.1.0.apk
 
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
