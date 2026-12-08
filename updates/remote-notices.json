@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "projeto-secreto-acessibilidade-20261208",
+      "active": true,
+      "title": "🤫🚀 Tem um novo projeto secreto a caminho!",
+      "message": "🤫 EI, PESSOAL! Temos uma novidade sendo preparada nos bastidores da Arthur Tecnology Group Ltd.! 💙🚀\n\nEstamos trabalhando em um novo projeto para Android, pensado desde o início para pessoas cegas e com baixa visão. E não é apenas mais uma ferramenta que funciona por cima de outro recurso: a proposta é oferecer uma experiência própria, integrada aos serviços de acessibilidade do próprio Android.\n\n👀 ALGUMAS PISTAS:\n\n🔊 Ele terá identidade sonora própria. Os sons não serão enfeites: queremos que ajudem a entender o que está acontecendo e a navegar.\n\n🖐️ A interação será pensada para quem usa o celular pelo toque, com atenção especial aos gestos e ao retorno falado.\n\n📱 A ativação será feita pelas configurações de Acessibilidade do Android, com a autorização do próprio usuário.\n\n🌐 O projeto não está sendo preparado só para uma pessoa. Queremos abrir caminho para testes, opiniões e melhorias que possam beneficiar a comunidade.\n\n🤐 O nome e todos os detalhes ainda são surpresa. Também não estamos anunciando uma versão pronta: o primeiro APK será uma etapa inicial, com recursos reais para experimentar e avaliar.\n\nSe você usa recursos de acessibilidade no Android, fique de olho nos próximos comunicados. Quando chegar a hora, vamos explicar como testar com segurança e como enviar sugestões.\n\nUma nova experiência está sendo preparada. E essa história pode crescer com a comunidade! 💙\n\nArthur Tecnology Group Ltd. — tecnologia com propósito, acessibilidade e respeito.\nToque em Entendi para fechar este aviso."
+    },
+    {
       "id": "android-space-refatoracao-total-40-20261204",
       "active": true,
       "title": "🚀 Android Space 4.0: uma transformação completa está começando!",
