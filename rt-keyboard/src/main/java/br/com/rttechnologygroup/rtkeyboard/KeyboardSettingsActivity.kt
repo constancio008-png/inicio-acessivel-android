@@ -133,7 +133,7 @@ class KeyboardSettingsActivity : Activity() {
                 "Já existe uma chave salva. Cole outra para substituir."
             } else "Cole aqui sua chave xAI (xai-...)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            singleLine = true
+            setSingleLine(true)
             textSize = 16f
             contentDescription = "Campo protegido para inserir ou substituir sua chave de API Grok"
             setTextColor(0xFFFFFFFF.toInt())
