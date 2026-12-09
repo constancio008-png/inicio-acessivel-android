@@ -81,12 +81,23 @@ class RTKeyboardService : InputMethodService() {
         row(root, "1234567890".map { char(it.toString(), "Número $it") }, 45)
         row(root, "qwertyuiop".map { char(it.toString(), "Letra $it") }, 54)
         row(root, "asdfghjkl".map { char(it.toString(), "Letra $it") }, 54)
-        val third = mutableListOf(Key(if (shifted) "⇧" else "↑", "Alternar maiúsculas", 1.3f, {
-            shifted = !shifted
-            refresh()
-        }))
+        val third = mutableListOf(Key(
+            label = if (shifted) "⇧" else "↑",
+            spoken = "Alternar maiúsculas",
+            weight = 1.3f,
+            run = {
+                shifted = !shifted
+                refresh()
+            }
+        ))
         "zxcvbnm".forEach { third += char(it.toString(), "Letra $it") }
-        third += Key("⌫", "Apagar caractere anterior", 1.4f, { deleteChar() }, { deleteWord() })
+        third += Key(
+            label = "⌫",
+            spoken = "Apagar caractere anterior",
+            weight = 1.4f,
+            run = { deleteChar() },
+            longRun = { deleteWord() }
+        )
         row(root, third, 57)
         row(root, listOf("á","é","í","ó","ú","ã","õ","ç").map {
             Key(it, "Inserir $it", run = { commit(if (shifted) it.uppercase(Locale.ROOT) else it) })
