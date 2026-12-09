@@ -325,7 +325,7 @@ class KeyboardSettingsActivity : Activity() {
 
     private fun readRemoteJson(url: String, githubApi: Boolean = false): String {
         val separator = if (url.contains("?")) "&" else "?"
-        val freshUrl = "$url\${separator}cache_bust=\${System.currentTimeMillis()}"
+        val freshUrl = "$url${separator}cache_bust=${System.currentTimeMillis()}"
         val connection = (URL(freshUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 20000
@@ -426,8 +426,8 @@ class KeyboardSettingsActivity : Activity() {
                     showMessage(
                         "Não foi possível verificar",
                         "Não consegui consultar o manifesto nem as publicações do GitHub.\n\n" +
-                            "Manifesto: \${manifestError ?: "sem resposta"}.\n" +
-                            "GitHub Releases: \${githubError ?: "sem resposta"}."
+                            "Manifesto: ${manifestError ?: "sem resposta"}.\n" +
+                            "GitHub Releases: ${githubError ?: "sem resposta"}."
                     )
                     return@runOnUiThread
                 }
@@ -436,12 +436,12 @@ class KeyboardSettingsActivity : Activity() {
                 val newerByName = compareVersions(newest.versionName, BuildConfig.VERSION_NAME) > 0
                 if (newerByCode || newerByName) {
                     AlertDialog.Builder(this)
-                        .setTitle("RT Keyboard \${newest.versionName} disponível")
+                        .setTitle("RT Keyboard ${newest.versionName} disponível")
                         .setMessage(
-                            "\${newest.changelog}\n\n" +
-                                "Instalada: \${BuildConfig.VERSION_NAME} (código \${BuildConfig.VERSION_CODE}).\n" +
-                                "Disponível: \${newest.versionName}.\n" +
-                                "Fonte: \${newest.source}."
+                            "${newest.changelog}\n\n" +
+                                "Instalada: ${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}).\n" +
+                                "Disponível: ${newest.versionName}.\n" +
+                                "Fonte: ${newest.source}."
                         )
                         .setPositiveButton("Baixar APK pelo GitHub") { _, _ ->
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(newest.downloadUrl)))
@@ -449,12 +449,12 @@ class KeyboardSettingsActivity : Activity() {
                         .setNegativeButton("Mais tarde", null)
                         .show()
                 } else {
-                    val githubStatus = githubCandidate?.let { "GitHub Releases: \${it.versionName}." }
+                    val githubStatus = githubCandidate?.let { "GitHub Releases: ${it.versionName}." }
                         ?: "GitHub Releases indisponível nesta consulta."
                     showMessage(
                         "Verificação concluída",
-                        "Versão instalada: \${BuildConfig.VERSION_NAME} (código \${BuildConfig.VERSION_CODE}).\n" +
-                            "Manifesto: \${manifestCandidate?.versionName ?: "indisponível"}.\n" +
+                        "Versão instalada: ${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}).\n" +
+                            "Manifesto: ${manifestCandidate?.versionName ?: "indisponível"}.\n" +
                             "$githubStatus\n\n" +
                             "Não foi encontrada uma versão mais recente."
                     )
@@ -471,8 +471,8 @@ class KeyboardSettingsActivity : Activity() {
                     ?: throw IllegalStateException("Nenhuma publicação do RT Keyboard com APK foi encontrada.")
                 runOnUiThread {
                     AlertDialog.Builder(this)
-                        .setTitle("RT Keyboard \${release.versionName}")
-                        .setMessage("Abrir o download oficial do APK no GitHub?\n\nA versão instalada é \${BuildConfig.VERSION_NAME}.")
+                        .setTitle("RT Keyboard ${release.versionName}")
+                        .setMessage("Abrir o download oficial do APK no GitHub?\n\nA versão instalada é ${BuildConfig.VERSION_NAME}.")
                         .setPositiveButton("Abrir download") { _, _ ->
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.downloadUrl)))
                         }
