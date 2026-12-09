@@ -65,6 +65,12 @@ object GrokApiClient {
         return generator.generateKey()
     }
 
+    fun testSavedConnection(context: Context): String {
+        val apiKey = readKey(context)
+            ?: throw IllegalStateException("Nenhuma chave Grok foi salva neste aparelho.")
+        return testConnection(apiKey)
+    }
+
     fun testConnection(apiKey: String): String {
         val payload = JSONObject()
             .put("model", "grok-4.7")
