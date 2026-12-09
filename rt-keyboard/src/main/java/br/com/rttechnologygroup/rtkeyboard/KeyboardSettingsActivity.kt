@@ -2,8 +2,10 @@ package br.com.rttechnologygroup.rtkeyboard
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -12,8 +14,14 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 class KeyboardSettingsActivity : Activity() {
+    private val io = Executors.newSingleThreadExecutor()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
@@ -38,6 +46,9 @@ class KeyboardSettingsActivity : Activity() {
                 .showInputMethodPicker()
         })
         root.addView(action("Autorizar microfone para ditado") { requestMicrophone() })
+        root.addView(heading("Atualizações"))
+        root.addView(info("Consulte o manifesto oficial do RT Keyboard para verificar se existe uma versão mais recente."))
+        root.addView(action("Verificar atualizações") { checkUpdates() })
         root.addView(heading("Recursos desta versão"))
         root.addView(info("• Teclado QWERTY, números e símbolos."))
         root.addView(info("• Acentos do português brasileiro e painel de emojis."))
@@ -45,8 +56,55 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
         root.addView(heading("RT Connect — ChatGPT"))
         root.addView(info("A conexão oficial com a conta ChatGPT está em desenvolvimento. A meta é permitir autorização pelo navegador e uso do plano elegível, sem pedir uma chave de API."))
-        root.addView(info("A função só será ativada depois de validar o fluxo oficial, o armazenamento seguro e a permissão de uso do plano."))
         setContentView(root)
+    }
+
+    private fun checkUpdates() {
+        Toast.makeText(this, "Consultando o manifesto de atualizações…", Toast.LENGTH_SHORT).show()
+        io.execute {
+            try {
+                val connection = (URL(MANIFEST_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val data = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val json = JSONObject(data)
+                val appId = json.getString("appId")
+                val remoteCode = json.getLong("versionCode")
+                val remoteName = json.getString("versionName")
+                val download = json.getString("downloadUrl")
+                val notes = json.optString("changelog", "Nova versão disponível.")
+                runOnUiThread {
+                    if (appId != packageName) {
+                        showMessage("Manifesto inválido", "O manifesto recebido não pertence a este aplicativo.")
+                    } else if (remoteCode > BuildConfig.VERSION_CODE) {
+                        AlertDialog.Builder(this)
+                            .setTitle("RT Keyboard $remoteName disponível")
+                            .setMessage("$notes\n\nSua versão: ${BuildConfig.VERSION_NAME}. Nova versão: $remoteName.")
+                            .setPositiveButton("Baixar atualização") { _, _ ->
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(download)))
+                            }
+                            .setNegativeButton("Mais tarde", null)
+                            .show()
+                    } else {
+                        showMessage("Você está atualizado", "O RT Keyboard ${BuildConfig.VERSION_NAME} já é a versão mais recente.")
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    showMessage("Não foi possível verificar", "Confira sua conexão com a internet e tente novamente.")
+                }
+            }
+        }
+    }
+
+    private fun showMessage(title: String, message: String) {
+        AlertDialog.Builder(this).setTitle(title).setMessage(message)
+            .setPositiveButton("Entendi", null).show()
     }
 
     private fun heading(value: String) = TextView(this).apply {
@@ -78,5 +136,15 @@ class KeyboardSettingsActivity : Activity() {
         setOnClickListener { run() }
     }
 
+    override fun onDestroy() {
+        io.shutdownNow()
+        super.onDestroy()
+    }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val MANIFEST_URL =
+            "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/rt-keyboard-latest.json"
+    }
 }
