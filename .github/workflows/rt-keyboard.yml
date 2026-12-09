@@ -124,7 +124,7 @@ jobs:
           name: RT Keyboard v${{ env.VERSION }}
           body: |
             RT Keyboard v${{ env.VERSION }} — versão de testes.
-            Inclui configuração segura da API Groq Cloud, teste real de conexão, ditado por voz com reconhecimento de fala da Groq e rótulos de ações mais descritivos para TalkBack.
+            Inclui integração com Groq Cloud, ditado por voz, melhorias de acessibilidade e verificação de atualizações com consulta direta ao GitHub.
             APK assinado com a mesma chave permanente do Android Space para permitir atualização por cima da instalação anterior.
             O áudio do ditado é enviado à API Groq para transcrição, mediante ação explícita do usuário. O uso da API pode gerar cobrança.
           prerelease: true
@@ -144,7 +144,7 @@ jobs:
           DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/rt-keyboard-build-${GITHUB_RUN_NUMBER}/RT-Keyboard.apk"
           RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/rt-keyboard-build-${GITHUB_RUN_NUMBER}"
           SHA256=$(cat release-rt/RT-Keyboard.apk.sha256)
-          CHANGELOG="RT Keyboard v${VERSION}: integração com a API Groq Cloud, configuração e teste da chave, ditado por voz transcrito pela Groq Cloud e rótulos personalizados de ações para TalkBack. A API pode gerar cobrança conforme o uso."
+          CHANGELOG="RT Keyboard v${VERSION}: melhorias no verificador de atualizações, consulta sem cache ao manifesto e fallback para GitHub Releases, com download direto do APK."
           jq -n \
             --arg appId "br.com.rttechnologygroup.rtkeyboard" \
             --arg versionName "$VERSION" \
