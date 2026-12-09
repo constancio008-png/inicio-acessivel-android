@@ -26,6 +26,6 @@ Os sons próprios do teclado serão adicionados como arquivos PCM de alta qualid
 - Consulta do manifesto remoto de avisos em `updates/rt-keyboard-notices.json`.
 - Verificação do manifesto de atualização e exibição de avisos remotos nas configurações.
 - O aviso remoto de teste está ativo para validar a comunicação com o GitHub.
-- A integração OpenAI Codex ainda não está disponível nesta versão. O OAuth Android exige um public client e callback HTTPS; a execução também depende de um runtime Codex compilado e validado para Android.
+- O RT Connect implementa a autorização open-source da OpenAI por navegador e callback local 127.0.0.1, sem domínio próprio, client secret ou chave de API. A execução do Codex app-server ainda depende de um runtime compilado e validado para Android.
 
 Esta versão é publicada como pré-lançamento para testes. A autenticação Codex não deve ser considerada funcional até a conclusão das etapas descritas em `docs/CHATGPT_CONNECT.md`.
