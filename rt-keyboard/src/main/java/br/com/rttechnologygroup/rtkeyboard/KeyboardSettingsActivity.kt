@@ -56,6 +56,8 @@ class KeyboardSettingsActivity : Activity() {
             contentDescription = "Ativar ou desativar a vibração das teclas"
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("vibration_enabled", checked).apply() }
         })
+        root.addView(action("Escolher disposição do teclado") { chooseKeyboardLayout() })
+        root.addView(action("Tamanho das teclas") { chooseKeySize() })
         root.addView(info("Volume dos sons"))
         root.addView(SeekBar(this).apply {
             max = 100
@@ -72,6 +74,7 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(action("Testar identidade sonora") {
             RTSoundEngine.play(this, RTSoundEngine.Event.SUCCESS)
         })
+        root.addView(info("Disposições disponíveis: QWERTY, AZERTY, QWERTZ e Dvorak. A escolha é aplicada ao abrir novamente o teclado."))
         root.addView(heading("Primeiros passos"))
         root.addView(action("Ativar RT Keyboard") {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -90,34 +93,77 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Acentos do português brasileiro e painel de emojis."))
         root.addView(info("• Shift, apagar palavra, ditado e Enter inteligente."))
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
-        root.addView(heading("RT Connect — ChatGPT"))
-        root.addView(info("Conecte sua conta ChatGPT pelo navegador, sem precisar de domínio próprio ou chave de API. A autorização usa callback local protegido por PKCE. O runtime de execução Codex para Android continua em etapa separada de validação."))
-        root.addView(action("Configurar conexão OpenAI Codex") { showCodexAuthorizationSetup() })
+        root.addView(heading("RT Connect — sua conta ChatGPT"))
+        root.addView(info(OpenAICodexAuth.status(this)?.let { "Conexão salva e protegida neste aparelho.\\n$it" }
+            ?: "Conecte sua conta ChatGPT com segurança. O navegador retorna automaticamente para o RT Keyboard quando a autorização termina."))
+        root.addView(action("Gerenciar conexão ChatGPT") { showCodexAuthorizationSetup() })
+        root.addView(info("A autorização da conta está implementada. O mecanismo Codex para executar tarefas ainda depende da integração do runtime Android; conectar a conta, por si só, não significa que esse runtime já esteja disponível."))
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
     private fun showCodexAuthorizationSetup() {
         val current = OpenAICodexAuth.status(this)
-        val message = current?.let { "Conta conectada:\n$it\n\nAs credenciais ficam protegidas pelo Android Keystore. A execução do Codex app-server no Android ainda está sendo validada." }
-            ?: "Nenhuma conta ChatGPT conectada. Toque em Continuar com ChatGPT para abrir o navegador e autorizar o RT Keyboard. Não é necessário domínio próprio, senha no aplicativo ou chave de API."
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("RT Connect — OpenAI Codex")
+        val connected = current != null
+        val message = if (connected) {
+            "Sua conta está conectada.\\n\\n$current\\n\\nAs credenciais ficam protegidas pelo Android Keystore."
+        } else {
+            "Conecte sua conta ChatGPT em poucos passos.\\n\\n1. Toque em Continuar.\\n2. Entre na sua conta no navegador.\\n3. Aprove a solicitação.\\n4. O navegador retorna ao RT Keyboard para concluir a conexão.\\n\\nNão pedimos sua senha dentro do aplicativo nem uma chave de API."
+        }
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (connected) "ChatGPT conectado" else "Conectar ao ChatGPT")
             .setMessage(message)
-            .setPositiveButton(if (current == null) "Continuar com ChatGPT" else "Conectar outra conta") { _, _ ->
+            .setPositiveButton(if (connected) "Conectar outra conta" else "Continuar") { _, _ ->
                 startCodexAuthorization()
             }
             .setNegativeButton("Fechar", null)
-        if (current != null) {
-            dialog.setNeutralButton("Desconectar") { _, _ ->
+            .setNeutralButton("Como funciona") { _, _ ->
+                showMessage(
+                    "Conexão protegida",
+                    "O RT Keyboard abre o navegador oficial da OpenAI. Depois da aprovação, recebe um retorno local protegido por state e PKCE, valida a identidade e as permissões e guarda os tokens criptografados pelo Android Keystore.\\n\\nA conexão da conta e o runtime que executa tarefas Codex são componentes diferentes."
+                )
+            }
+        if (connected) {
+            builder.setNeutralButton("Desconectar") { _, _ ->
                 OpenAICodexAuth.disconnect(this)
-                showMessage("Conta desconectada", "As credenciais locais foram removidas.")
+                showMessage("Conta desconectada", "As credenciais locais foram removidas. O cadastro seguro será mantido para facilitar uma nova conexão.")
             }
         }
-        dialog.show()
+        builder.show()
+    }
+
+    private fun chooseKeyboardLayout() {
+        val labels = arrayOf("QWERTY — padrão", "AZERTY — francês", "QWERTZ — alemão", "Dvorak — alternativo")
+        val values = arrayOf("QWERTY", "AZERTY", "QWERTZ", "DVORAK")
+        val prefs = getSharedPreferences("rt_keyboard_settings", MODE_PRIVATE)
+        val selected = values.indexOf(prefs.getString("keyboard_layout", "QWERTY")).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Disposição das teclas")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                prefs.edit().putString("keyboard_layout", values[which]).apply()
+                dialog.dismiss()
+                showMessage("Disposição salva", "A disposição ${labels[which]} será usada quando o teclado for aberto novamente.")
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun chooseKeySize() {
+        val labels = arrayOf("Compacto", "Normal", "Ampliado")
+        val prefs = getSharedPreferences("rt_keyboard_settings", MODE_PRIVATE)
+        val selected = prefs.getInt("key_size", 1).coerceIn(0, 2)
+        AlertDialog.Builder(this)
+            .setTitle("Tamanho das teclas")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                prefs.edit().putInt("key_size", which).apply()
+                dialog.dismiss()
+                showMessage("Tamanho salvo", "O tamanho ${labels[which].lowercase()} será aplicado quando o teclado for aberto novamente.")
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun startCodexAuthorization() {
-        Toast.makeText(this, "Preparando autorização segura…", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Preparando conexão segura. O navegador retornará ao RT Keyboard…", Toast.LENGTH_LONG).show()
         io.execute {
             try {
                 val result = OpenAICodexAuth.authorize(this) { authorizationUrl ->
@@ -264,6 +310,14 @@ class KeyboardSettingsActivity : Activity() {
         isAllCaps = false
         contentDescription = label
         setOnClickListener { run() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.data?.scheme == "rtkeyboard" && intent.data?.host == "oauth") {
+            Toast.makeText(this, "Retorno recebido. Finalizando a conexão com a OpenAI…", Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onDestroy() {
