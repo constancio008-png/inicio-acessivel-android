@@ -128,7 +128,7 @@ class KeyboardSettingsActivity : Activity() {
             setPadding(0, dp(16), 0, dp(6))
         }
         val keyInput = EditText(this).apply {
-            id = ViewCompat.generateViewId()
+            id = android.view.View.generateViewId()
             hint = if (GrokApiClient.hasKey(this@KeyboardSettingsActivity)) {
                 "Já existe uma chave salva. Cole outra para substituir."
             } else "Cole aqui sua chave xAI (xai-...)"
