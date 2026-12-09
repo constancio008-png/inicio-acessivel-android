@@ -11,6 +11,7 @@ val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 android {
     namespace = "br.com.rttechnologygroup.rtkeyboard"
     compileSdk = 35
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId = "br.com.rttechnologygroup.rtkeyboard"
         minSdk = 26
