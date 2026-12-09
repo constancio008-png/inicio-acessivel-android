@@ -214,36 +214,6 @@ class KeyboardSettingsActivity : Activity() {
         dialog.show()
     }
 
-    private fun showCodexAuthorizationSetup() {
-        val current = OpenAICodexAuth.status(this)
-        val connected = current != null
-        val message = if (connected) {
-            "Sua conta está conectada.\\n\\n$current\\n\\nAs credenciais ficam protegidas pelo Android Keystore."
-        } else {
-            "Conecte sua conta ChatGPT em poucos passos.\\n\\n1. Toque em Continuar.\\n2. Entre na sua conta no navegador.\\n3. Aprove a solicitação.\\n4. O navegador retorna ao RT Keyboard para concluir a conexão.\\n\\nNão pedimos sua senha dentro do aplicativo nem uma chave de API."
-        }
-        val builder = AlertDialog.Builder(this)
-            .setTitle(if (connected) "ChatGPT conectado" else "Conectar ao ChatGPT")
-            .setMessage(message)
-            .setPositiveButton(if (connected) "Conectar outra conta" else "Continuar") { _, _ ->
-                startCodexAuthorization()
-            }
-            .setNegativeButton("Fechar", null)
-            .setNeutralButton("Como funciona") { _, _ ->
-                showMessage(
-                    "Conexão protegida",
-                    "O RT Keyboard abre o navegador oficial da OpenAI. Depois da aprovação, recebe um retorno local protegido por state e PKCE, valida a identidade e as permissões e guarda os tokens criptografados pelo Android Keystore.\\n\\nA conexão da conta e o runtime que executa tarefas Codex são componentes diferentes."
-                )
-            }
-        if (connected) {
-            builder.setNeutralButton("Desconectar") { _, _ ->
-                OpenAICodexAuth.disconnect(this)
-                showMessage("Conta desconectada", "As credenciais locais foram removidas. O cadastro seguro será mantido para facilitar uma nova conexão.")
-            }
-        }
-        builder.show()
-    }
-
     private fun chooseKeyboardLayout() {
         val labels = arrayOf("QWERTY — padrão", "AZERTY — francês", "QWERTZ — alemão", "Dvorak — alternativo")
         val values = arrayOf("QWERTY", "AZERTY", "QWERTZ", "DVORAK")
@@ -273,32 +243,6 @@ class KeyboardSettingsActivity : Activity() {
             }
             .setNegativeButton("Cancelar", null)
             .show()
-    }
-
-    private fun startCodexAuthorization() {
-        Toast.makeText(this, "Preparando conexão segura. O navegador retornará ao RT Keyboard…", Toast.LENGTH_LONG).show()
-        io.execute {
-            try {
-                val result = OpenAICodexAuth.authorize(this) { authorizationUrl ->
-                    runOnUiThread {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authorizationUrl)))
-                    }
-                }
-                runOnUiThread {
-                    showMessage(
-                        "Conta ChatGPT conectada",
-                        "Conta: ${result.email}\nPermissão de uso do plano: concedida.\n\nA autorização foi validada e salva com proteção do Android Keystore. O mecanismo Codex ainda precisa do runtime Android para executar tarefas."
-                    )
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    showMessage(
-                        "Não foi possível conectar",
-                        error.message ?: "A autorização não foi concluída. Tente novamente."
-                    )
-                }
-            }
-        }
     }
 
     private fun checkRemoteNotices() {
@@ -430,14 +374,6 @@ class KeyboardSettingsActivity : Activity() {
             null
         )
         setOnClickListener { run() }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        if (intent.data?.scheme == "rtkeyboard" && intent.data?.host == "oauth") {
-            Toast.makeText(this, "Retorno recebido. Finalizando a conexão com a OpenAI…", Toast.LENGTH_LONG).show()
-        }
     }
 
     override fun onDestroy() {
