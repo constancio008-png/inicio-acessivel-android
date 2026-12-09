@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -202,6 +203,22 @@ class RTKeyboardService : InputMethodService() {
             setPadding(dp(2), 0, dp(2), 0)
             contentDescription = spoken
             isFocusable = true
+            ViewCompat.replaceAccessibilityAction(
+                this,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                spoken,
+                null
+            )
+            if (long != null) {
+                val longLabel = spoken.substringAfter("toque longo para", "").trim()
+                    .takeIf { it.isNotBlank() } ?: "Ação alternativa para $spoken"
+                ViewCompat.replaceAccessibilityAction(
+                    this,
+                    AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
+                    longLabel,
+                    null
+                )
+            }
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF26364A.toInt()))
             setOnClickListener {
