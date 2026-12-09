@@ -15,17 +15,17 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Cliente nativo xAI. A chave é cifrada por uma chave não exportável do Android Keystore. */
-object GrokApiClient {
-    private const val PREFS = "rt_grok_secure"
-    private const val KEY_ALIAS = "rt_keyboard_grok_api_key_v1"
-    private const val BASE_URL = "https://api.x.ai/v1"
+/** Cliente nativo Groq Cloud. A chave é cifrada por uma chave não exportável do Android Keystore. */
+object GroqApiClient {
+    private const val PREFS = "rt_groq_secure"
+    private const val KEY_ALIAS = "rt_keyboard_groq_api_key_v1"
+    private const val BASE_URL = "https://api.groq.com/openai/v1"
 
     fun hasKey(context: Context): Boolean = !readKey(context).isNullOrBlank()
 
     fun saveKey(context: Context, apiKey: String) {
-        require(apiKey.length >= 20) {
-            "A chave informada está muito curta. Confira se você copiou a chave completa do Console xAI."
+        require(apiKey.startsWith("gsk_") && apiKey.length >= 20) {
+            "A chave não parece ser uma chave Groq Cloud válida. Confira se você copiou a chave completa da página API Keys da Groq."
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getSecretKey())
@@ -69,29 +69,41 @@ object GrokApiClient {
 
     fun testSavedConnection(context: Context): String {
         val apiKey = readKey(context)
-            ?: throw IllegalStateException("Nenhuma chave Grok foi salva neste aparelho.")
+            ?: throw IllegalStateException("Nenhuma chave Groq Cloud foi salva neste aparelho.")
         return testConnection(apiKey)
     }
 
+    /** GET /models valida a autenticação sem gerar uma resposta de texto. */
     fun testConnection(apiKey: String): String {
-        val payload = JSONObject()
-            .put("model", "grok-4.7")
-            .put("input", "Responda somente: conexão RT Keyboard estabelecida.")
-            .put("store", false)
-        val (status, body) = requestJson("$BASE_URL/responses", apiKey, payload.toString())
-        if (status !in 200..299) throw IllegalStateException(apiError(status, body))
-        val json = JSONObject(body)
-        if (json.optString("status") != "completed") {
-            throw IllegalStateException("A API recebeu a chave, mas não concluiu o teste. Status: ${json.optString("status", "desconhecido")}.")
+        if (!apiKey.startsWith("gsk_") || apiKey.length < 20) {
+            throw IllegalArgumentException("Informe uma chave Groq Cloud válida (prefixo gsk_).")
         }
-        return "Conexão confirmada com a API Grok."
+        val connection = (URL("$BASE_URL/models").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15000
+            readTimeout = 30000
+            setRequestProperty("Authorization", "Bearer $apiKey")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val status = connection.responseCode
+            val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) throw IllegalStateException(apiError(status, body))
+            val models = JSONObject(body).optJSONArray("data")
+            if (models == null) throw IllegalStateException("A Groq Cloud respondeu, mas não retornou a lista de modelos.")
+            return "Conexão confirmada com a Groq Cloud. A chave foi autenticada e a API retornou " +
+                models.length() + " modelos disponíveis."
+        } finally {
+            connection.disconnect()
+        }
     }
 
     fun transcribeAudio(context: Context, audioFile: File): String {
         val apiKey = readKey(context)
-            ?: throw IllegalStateException("Configure sua chave de API Grok nas configurações do RT Keyboard.")
-        val boundary = "RTGrok-${System.currentTimeMillis()}"
-        val connection = (URL("$BASE_URL/stt").openConnection() as HttpURLConnection).apply {
+            ?: throw IllegalStateException("Configure sua chave Groq Cloud nas configurações do RT Keyboard.")
+        val boundary = "RTGroq-" + System.currentTimeMillis()
+        val connection = (URL("$BASE_URL/audio/transcriptions").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 20000
             readTimeout = 60000
@@ -109,9 +121,9 @@ object GrokApiClient {
                     out.write(value.toByteArray(Charsets.UTF_8))
                     out.writeBytes("\r\n")
                 }
-                field("model", "grok-voice-transcribe-2.0")
+                field("model", "whisper-large-v3-turbo")
                 field("language", "pt")
-                field("format", "true")
+                field("response_format", "json")
                 out.writeBytes("--$boundary\r\n")
                 out.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\"rt-dictation.m4a\"\r\n")
                 out.writeBytes("Content-Type: audio/mp4\r\n\r\n")
@@ -124,31 +136,12 @@ object GrokApiClient {
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (status !in 200..299) throw IllegalStateException(apiError(status, body))
             val transcript = JSONObject(body).optString("text").trim()
-            if (transcript.isBlank()) throw IllegalStateException("O Grok não encontrou fala nesse áudio. Tente novamente.")
+            if (transcript.isBlank()) throw IllegalStateException("A Groq Cloud não encontrou fala nesse áudio. Tente novamente.")
             return transcript
         } finally {
             connection.disconnect()
             audioFile.delete()
         }
-    }
-
-    private fun requestJson(url: String, apiKey: String, payload: String): Pair<Int, String> {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15000
-            readTimeout = 30000
-            doOutput = true
-            setRequestProperty("Authorization", "Bearer $apiKey")
-            setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            setRequestProperty("Accept", "application/json")
-        }
-        return try {
-            connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-            val status = connection.responseCode
-            val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            status to body
-        } finally { connection.disconnect() }
     }
 
     private fun apiError(status: Int, body: String): String {
@@ -159,10 +152,10 @@ object GrokApiClient {
                 ?: json.optString("detail").takeIf { it.isNotBlank() }
         } catch (_: Exception) { null }
         return when (status) {
-            401 -> "A xAI recusou a chave. Confira se ela está correta e ativa."
-            402 -> "A conta xAI não tem créditos ou faturamento habilitado."
-            429 -> "Limite de uso da API atingido. Confira os limites da sua conta."
-            else -> "Falha na API Grok (HTTP $status).${detail?.let { " $it" } ?: ""}"
+            401 -> "A Groq Cloud recusou a chave. Confira se ela foi criada em console.groq.com/keys e se continua ativa."
+            403 -> "A Groq Cloud não autorizou esta operação. Confira as permissões e os limites do projeto."
+            429 -> "Limite de uso da Groq Cloud atingido. Confira os limites da sua conta."
+            else -> "Falha na API Groq Cloud (HTTP " + status + ")." + (detail?.let { " $it" } ?: "")
         }
     }
 }
