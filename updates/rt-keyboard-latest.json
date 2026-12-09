@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.rttechnologygroup.rtkeyboard",
-  "versionCode": 5,
-  "versionName": "1.0.0",
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-42/RT-Keyboard.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-42",
-  "sha256": "c1e65f2320dc5b0482b4f8505f1b85d60c67b58b114fc1201de0daec07c2ba06",
-  "publishedAt": "2026-12-09T22:33:13Z",
-  "changelog": "RT Keyboard v1.0.0: versão principal com melhorias de comunicação remota e avisos de teste. A integração OpenAI Codex continua em preparação."
+  "versionCode": 7,
+  "versionName": "1.1.0",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-47/RT-Keyboard.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-47",
+  "sha256": "93c2b983d45fbe28f64f64997162fc830329d10e36548c4d2d1cd3939bf12023",
+  "publishedAt": "2026-12-09T22:34:49Z",
+  "changelog": "RT Keyboard v1.1.0: acessibilidade aprimorada, layouts QWERTY/AZERTY/QWERTZ/Dvorak, teclas ampliáveis, retorno automático do navegador e correção da persistência do cadastro OAuth. O runtime Codex Android continua em desenvolvimento separado."
 }
