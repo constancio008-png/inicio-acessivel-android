@@ -143,7 +143,7 @@ class KeyboardSettingsActivity : Activity() {
         fieldLabel.labelFor = keyInput.id
         layout.addView(fieldLabel)
         layout.addView(keyInput, LinearLayout.LayoutParams(-1, -2))
-        layout.addView(info("A chave fica cifrada no armazenamento do Android Keystore. Ela não aparece na tela depois de salva."))
+        layout.addView(info("A chave fica cifrada no Android Keystore e não aparece na tela depois de salva. O teste faz uma chamada real e pode gerar um pequeno custo. Em aparelhos comprometidos, nenhuma chave guardada localmente é totalmente invulnerável; prefira uma chave dedicada e acompanhe seus limites na xAI."))
         val test = action("3 — Testar conexão e ativar Grok") {}
         test.contentDescription = "Testar a chave com a API Grok e salvar com segurança se a conexão funcionar"
         ViewCompat.replaceAccessibilityAction(test, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, test.contentDescription, null)
