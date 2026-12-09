@@ -62,7 +62,7 @@ class RTKeyboardService : InputMethodService() {
         header.addView(key("🙂", "Abrir painel de emojis", action = {
             mode = if (mode == Mode.EMOJI) Mode.LETTERS else Mode.EMOJI
             refresh()
-        }, LinearLayout.LayoutParams(dp(52), dp(44)))
+        }), LinearLayout.LayoutParams(dp(52), dp(44)))
         header.addView(key("⚙", "Configurações do RT Keyboard", action = {
             startActivity(Intent(this, KeyboardSettingsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
