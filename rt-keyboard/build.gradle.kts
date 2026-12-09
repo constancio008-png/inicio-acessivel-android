@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -11,13 +12,13 @@ val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 android {
     namespace = "br.com.rttechnologygroup.rtkeyboard"
     compileSdk = 35
-    buildFeatures { buildConfig = true }
+    buildFeatures { buildConfig = true; compose = true }
     defaultConfig {
         applicationId = "br.com.rttechnologygroup.rtkeyboard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.2.2"
+        versionCode = 11
+        versionName = "1.3.0"
     }
     signingConfigs {
         create("release") {
@@ -43,4 +44,10 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.10.0")
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
 }
