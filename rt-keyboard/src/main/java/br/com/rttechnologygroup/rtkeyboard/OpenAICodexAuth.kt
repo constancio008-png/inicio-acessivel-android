@@ -217,12 +217,15 @@ object OpenAICodexAuth {
             val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (connection.responseCode !in 200..299) {
-                val error = try { JSONObject(text).optString("error_description", JSONObject(text).optString("error")) }
-                catch (_: Exception) { "HTTP ${connection.responseCode}" }
+                val errorBody = try { JSONObject(text) } catch (_: Exception) { JSONObject() }
+                val errorCode = errorBody.optString("error")
+                val errorDescription = errorBody.optString("error_description")
                 val status = connection.responseCode
-                val detail = if (error == "invalid_grant") {
-                    "invalid_grant (HTTP $status): o código expirou, já foi utilizado ou não corresponde ao verificador desta tentativa. Inicie uma nova autorização; o cadastro da aplicação será reutilizado."
-                } else "$error (HTTP $status)"
+                val detail = if (errorCode == "invalid_grant") {
+                    "invalid_grant (HTTP $status): ${errorDescription.ifBlank { "o código expirou, já foi utilizado ou não corresponde ao verificador desta tentativa" }}. Inicie uma nova autorização; o cadastro da aplicação será reutilizado."
+                } else {
+                    "${errorDescription.ifBlank { errorCode.ifBlank { "Erro HTTP" } }} (HTTP $status)"
+                }
                 throw IllegalStateException("Falha na autorização OpenAI: $detail")
             }
             return JSONObject(text)
