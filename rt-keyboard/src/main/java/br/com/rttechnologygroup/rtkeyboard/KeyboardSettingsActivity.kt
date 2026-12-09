@@ -89,7 +89,7 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Shift, apagar palavra, ditado e Enter inteligente."))
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
         root.addView(heading("RT Connect — ChatGPT"))
-        root.addView(info("A conexão segura com OpenAI/Codex está sendo preparada. O aplicativo não solicitará senha nem armazenará chave secreta de API. A autorização depende do registro oficial do cliente OAuth e do endereço HTTPS de retorno."))
+        root.addView(info("A conexão oficial usa o fluxo open-source da OpenAI: registro dinâmico, navegador do sistema, PKCE e callback local 127.0.0.1. Não exige chave de API nem domínio próprio. A execução do Codex app-server no Android será validada separadamente."))
         root.addView(action("Configurar conexão OpenAI Codex") { showCodexAuthorizationSetup() })
         setContentView(root)
     }
@@ -97,7 +97,7 @@ class KeyboardSettingsActivity : Activity() {
     private fun showCodexAuthorizationSetup() {
         AlertDialog.Builder(this)
             .setTitle("RT Connect — OpenAI Codex")
-            .setMessage("O fluxo OAuth com PKCE será ativado após o registro do cliente OAuth Android e do App Link HTTPS verificado da RT Technology Group. Não é seguro inventar um Client ID ou simular uma autorização. Nenhuma senha ou chave de API será solicitada.")
+            .setMessage("O fluxo open-source oficial não exige Client ID prévio: inicia com dynamic_agent_client, callback local 127.0.0.1 e PKCE. Esta tela ainda não conclui o login; a implementação precisa validar state, nonce, assinatura JWKS, escopos e armazenar tokens no Android Keystore. Nenhuma senha ou chave de API será solicitada.")
             .setPositiveButton("Entendi", null).show()
     }
 
