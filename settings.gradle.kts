@@ -12,5 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "ArquivosAcessiveis"
+rootProject.name = "AndroidSpace"
 include(":app")
+include(":rt-keyboard")
