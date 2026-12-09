@@ -77,9 +77,28 @@ class RTKeyboardService : InputMethodService() {
     }
 
     private fun letters(root: LinearLayout) {
+        val layout = getSharedPreferences("rt_keyboard_settings", MODE_PRIVATE)
+            .getString("keyboard_layout", "QWERTY") ?: "QWERTY"
+        val firstRow = when (layout) {
+            "AZERTY" -> "azertyuiop"
+            "QWERTZ" -> "qwertzuiop"
+            "DVORAK" -> "',.pyfgcrl"
+            else -> "qwertyuiop"
+        }
+        val secondRow = when (layout) {
+            "AZERTY" -> "qsdfghjklm"
+            "DVORAK" -> "aoeuidhtns"
+            else -> "asdfghjkl"
+        }
+        val thirdRow = when (layout) {
+            "AZERTY" -> "wxcvbn"
+            "QWERTZ" -> "yxcvbnm"
+            "DVORAK" -> ";qjkxbmwvz"
+            else -> "zxcvbnm"
+        }
         row(root, "1234567890".map { char(it.toString(), "Número $it") }, 45)
-        row(root, "qwertyuiop".map { char(it.toString(), "Letra $it") }, 54)
-        row(root, "asdfghjkl".map { char(it.toString(), "Letra $it") }, 54)
+        row(root, firstRow.map { char(it.toString(), if (it.isLetter()) "Letra $it" else "Símbolo $it") }, 54)
+        row(root, secondRow.map { char(it.toString(), if (it.isLetter()) "Letra $it" else "Símbolo $it") }, 54)
         val third = mutableListOf(Key(
             label = if (shifted) "⇧" else "↑",
             spoken = "Alternar maiúsculas",
@@ -89,7 +108,7 @@ class RTKeyboardService : InputMethodService() {
                 refresh()
             }
         ))
-        "zxcvbnm".forEach { third += char(it.toString(), "Letra $it") }
+        thirdRow.forEach { third += char(it.toString(), if (it.isLetter()) "Letra $it" else "Símbolo $it") }
         third += Key(
             label = "⌫",
             spoken = "Apagar caractere anterior",
@@ -148,17 +167,20 @@ class RTKeyboardService : InputMethodService() {
     }
 
     private fun row(root: LinearLayout, keys: List<Key>, height: Int) {
+        val sizeChoice = getSharedPreferences("rt_keyboard_settings", MODE_PRIVATE).getInt("key_size", 1)
+        val scale = when (sizeChoice) { 0 -> 0.88f; 2 -> 1.14f; else -> 1f }
+        val adjustedHeight = (height * scale).toInt()
         val line = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
         keys.forEach { spec ->
             val button = key(spec.label, spec.spoken, spec.run, spec.longRun)
-            line.addView(button, LinearLayout.LayoutParams(0, dp(height), spec.weight).apply {
+            line.addView(button, LinearLayout.LayoutParams(0, dp(adjustedHeight), spec.weight).apply {
                 setMargins(dp(2), dp(2), dp(2), dp(2))
             })
         }
-        root.addView(line, LinearLayout.LayoutParams(-1, dp(height + 5)))
+        root.addView(line, LinearLayout.LayoutParams(-1, dp(adjustedHeight + 5)))
     }
 
     private fun key(label: String, spoken: String, action: () -> Unit, long: (() -> Unit)? = null) =
@@ -172,6 +194,7 @@ class RTKeyboardService : InputMethodService() {
             minimumHeight = 0
             setPadding(dp(2), 0, dp(2), 0)
             contentDescription = spoken
+            isFocusable = true
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF26364A.toInt()))
             setOnClickListener {
