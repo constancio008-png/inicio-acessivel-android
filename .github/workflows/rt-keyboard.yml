@@ -1,4 +1,4 @@
-name: RT Keyboard - compilação independente
+name: RT Keyboard - compilar, assinar e publicar
 
 on:
   push:
@@ -11,16 +11,34 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: rt-keyboard-build
+  group: rt-keyboard-release
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-and-publish:
     runs-on: ubuntu-latest
     steps:
+      - name: Validar disponibilidade dos segredos de assinatura compartilhados
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            value="${!name}"
+            if [[ -z "$value" ]]; then
+              echo "::error::O secret $name não está disponível para este workflow. Configure-o como secret do repositório ou autorize o ambiente correspondente."
+              exit 1
+            fi
+          done
+          echo "Os quatro segredos necessários estão disponíveis."
+
       - name: Baixar código
         uses: actions/checkout@v4
 
@@ -43,13 +61,105 @@ jobs:
       - name: Instalar plataforma e ferramentas Android
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Compilar RT Keyboard
-        run: gradle :rt-keyboard:assembleDebug
+      - name: Preparar e validar a mesma keystore permanente do Android Space
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/rt-keyboard-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "Keystore válida."
 
-      - name: Publicar APK de teste como artefato
+      - name: Compilar APK release assinado
+        run: gradle :rt-keyboard:assembleRelease
+
+      - name: Validar certificado e assinatura do APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="rt-keyboard/build/outputs/apk/release/rt-keyboard-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          KEY_FP=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')
+          APK_FP=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print toupper($2); exit}')
+          if [[ -z "$KEY_FP" || -z "$APK_FP" || "$KEY_FP" != "$APK_FP" ]]; then
+            echo "::error::O certificado do RT Keyboard não corresponde à chave permanente do Android Space."
+            exit 1
+          fi
+          echo "Assinatura validada: certificado idêntico ao Android Space."
+
+      - name: Preparar arquivos de publicação
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -o 'versionName = "[^"]*"' rt-keyboard/build.gradle.kts | cut -d '"' -f 2)
+          VERSION_CODE=$(grep -o 'versionCode = [0-9]*' rt-keyboard/build.gradle.kts | awk '{print $3}')
+          mkdir -p release-rt
+          cp rt-keyboard/build/outputs/apk/release/rt-keyboard-release.apk release-rt/RT-Keyboard.apk
+          sha256sum release-rt/RT-Keyboard.apk | cut -d ' ' -f 1 > release-rt/RT-Keyboard.apk.sha256
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+
+      - name: Guardar APK assinado como artefato
         uses: actions/upload-artifact@v4
         with:
-          name: rt-keyboard-debug
-          path: rt-keyboard/build/outputs/apk/debug/rt-keyboard-debug.apk
+          name: rt-keyboard-v${{ env.VERSION }}-signed
+          path: release-rt/*
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publicar APK para download direto
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rt-keyboard-build-${{ github.run_number }}
+          name: RT Keyboard v${{ env.VERSION }}
+          body: |
+            Versão oficial do RT Keyboard.
+            APK assinado com a mesma chave permanente do Android Space para permitir atualização por cima da instalação anterior.
+          prerelease: false
+          files: |
+            release-rt/RT-Keyboard.apk
+            release-rt/RT-Keyboard.apk.sha256
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Atualizar manifesto remoto do RT Keyboard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/rt-keyboard-build-${GITHUB_RUN_NUMBER}/RT-Keyboard.apk"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/rt-keyboard-build-${GITHUB_RUN_NUMBER}"
+          SHA256=$(cat release-rt/RT-Keyboard.apk.sha256)
+          jq -n             --arg appId "br.com.rttechnologygroup.rtkeyboard"             --arg versionName "$VERSION"             --arg download "$DOWNLOAD_URL"             --arg release "$RELEASE_URL"             --arg sha "$SHA256"             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"             --argjson versionCode "$VERSION_CODE"             '{
+              schemaVersion: 1,
+              appId: $appId,
+              versionCode: $versionCode,
+              versionName: $versionName,
+              downloadUrl: $download,
+              releaseNotesUrl: $release,
+              sha256: $sha,
+              publishedAt: $date,
+              changelog: "Atualização oficial do RT Keyboard. Consulte as notas da versão na página de lançamento."
+            }' > /tmp/rt-keyboard-latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          cp /tmp/rt-keyboard-latest.json updates/rt-keyboard-latest.json
+          git add updates/rt-keyboard-latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update RT Keyboard release manifest"
+            git push origin HEAD:main
+          fi
