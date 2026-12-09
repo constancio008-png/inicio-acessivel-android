@@ -43,5 +43,4 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("com.nimbusds:nimbus-jose-jwt:9.41.2")
 }
