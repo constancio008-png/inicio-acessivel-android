@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "appId": "br.com.rttechnologygroup.rtkeyboard",
+  "versionCode": 2,
+  "versionName": "0.2.0",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-pending/RT-Keyboard.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases",
+  "sha256": "",
+  "publishedAt": null,
+  "changelog": "RT Keyboard 0.2.0: teclado expandido com linha numérica, acentos, símbolos, emojis, shift, apagar palavra, ditado e verificação remota de atualizações. Esta versão inicia o canal próprio de distribuição e atualização do RT Keyboard."
+}
