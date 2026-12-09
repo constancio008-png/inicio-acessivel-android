@@ -9,7 +9,6 @@ import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
-import android.view.SoundEffectConstants
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -177,11 +176,12 @@ class RTKeyboardService : InputMethodService() {
             setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF26364A.toInt()))
             setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                it.playSoundEffect(SoundEffectConstants.CLICK)
+                RTSoundEngine.play(this, RTSoundEngine.Event.KEY)
                 action()
             }
             if (long != null) setOnLongClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                RTSoundEngine.play(this, RTSoundEngine.Event.LONG)
                 long()
                 true
             }
