@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -39,7 +38,7 @@ class RTTTSSettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { RTTTSSettingsScreen(
             onOpenConsole = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.x.ai/"))) },
-            onOpenSystem = { startActivity(Intent(TextToSpeech.Engine.ACTION_TTS_SETTINGS)) }
+            onOpenSystem = {\n                val ttsSettings = Intent("com.android.settings.TTS_SETTINGS")\n                if (ttsSettings.resolveActivity(packageManager) != null) startActivity(ttsSettings)\n                else startActivity(Intent(Settings.ACTION_SETTINGS))\n            }
         ) }
     }
 }
