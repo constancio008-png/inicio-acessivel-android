@@ -1,11 +1,15 @@
 package br.com.rttechnologygroup.rtkeyboard
 
-import android.inputmethodservice.InputMethodService
 import android.content.Intent
+import android.inputmethodservice.InputMethodService
+import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
+import android.view.SoundEffectConstants
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -15,141 +19,229 @@ import android.widget.Toast
 import java.util.Locale
 
 class RTKeyboardService : InputMethodService() {
+    private enum class Mode { LETTERS, SYMBOLS, EMOJI }
+    private var mode = Mode.LETTERS
     private var shifted = false
-    private var symbols = false
     private var recognizer: SpeechRecognizer? = null
 
-    override fun onCreateInputView(): View = buildKeyboard()
+    private data class Key(
+        val label: String, val spoken: String, val weight: Float = 1f,
+        val run: () -> Unit, val longRun: (() -> Unit)? = null
+    )
 
-    private fun buildKeyboard(): View {
+    override fun onCreateInputView(): View = keyboard()
+
+    private fun keyboard(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(4, 8, 4, 8)
-            setBackgroundColor(0xFF171C26.toInt())
+            setPadding(dp(5), dp(6), dp(5), dp(6))
+            setBackgroundColor(0xFF101722.toInt())
         }
-        root.addView(TextView(this).apply {
-            text = if (symbols) "Números e símbolos" else "Letras"
-            textSize = 14f
-            setTextColor(0xFFB8D8FF.toInt())
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(this).apply {
+            text = "RT"
+            textSize = 20f
+            setTextColor(0xFF8FC5FF.toInt())
+            contentDescription = "RT Keyboard"
             gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        header.addView(TextView(this).apply {
+            text = when (mode) {
+                Mode.LETTERS -> "Teclado principal"
+                Mode.SYMBOLS -> "Números e símbolos"
+                Mode.EMOJI -> "Painel de emojis"
+            }
+            textSize = 15f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER_VERTICAL
             contentDescription = text
-        }, LinearLayout.LayoutParams(-1, 32))
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        header.addView(key("🙂", "Abrir painel de emojis") {
+            mode = if (mode == Mode.EMOJI) Mode.LETTERS else Mode.EMOJI
+            refresh()
+        }, LinearLayout.LayoutParams(dp(52), dp(44)))
+        header.addView(key("⚙", "Configurações do RT Keyboard") {
+            startActivity(Intent(this, KeyboardSettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, LinearLayout.LayoutParams(dp(52), dp(44)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
 
-        val rows = if (symbols) listOf(
-            listOf("1","2","3","4","5","6","7","8","9","0"),
-            listOf("@","#","$","%","&","-","+","(",")","/"),
-            listOf("*","\"","'",":",";","!","?")
-        ) else listOf(
-            listOf("q","w","e","r","t","y","u","i","o","p"),
-            listOf("a","s","d","f","g","h","j","k","l"),
-            listOf("z","x","c","v","b","n","m")
-        )
-
-        rows.forEach { row ->
-            val line = LinearLayout(this).apply {
-                gravity = Gravity.CENTER
-                orientation = LinearLayout.HORIZONTAL
-            }
-            row.forEach { key ->
-                val shown = if (shifted && !symbols) key.uppercase(Locale.ROOT) else key
-                line.addView(keyButton(shown, "Letra $shown") { commit(shown) },
-                    LinearLayout.LayoutParams(0, 54, 1f))
-            }
-            root.addView(line, LinearLayout.LayoutParams(-1, 58))
+        when (mode) {
+            Mode.LETTERS -> letters(root)
+            Mode.SYMBOLS -> symbols(root)
+            Mode.EMOJI -> emojis(root)
         }
-
-        val controls = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        controls.addView(keyButton("Shift", "Alternar maiúsculas") {
-            shifted = !shifted
-            refreshKeyboard()
-        }, LinearLayout.LayoutParams(0, 54, 1f))
-        controls.addView(keyButton("?123", "Alternar números e símbolos") {
-            symbols = !symbols
-            refreshKeyboard()
-        }, LinearLayout.LayoutParams(0, 54, 1.3f))
-        controls.addView(keyButton("á", "Inserir a com acento agudo") { commit("á") },
-            LinearLayout.LayoutParams(0, 54, 0.8f))
-        controls.addView(keyButton("⌫", "Apagar caractere anterior") {
-            currentInputConnection?.deleteSurroundingText(1, 0)
-        }, LinearLayout.LayoutParams(0, 54, 1f))
-        root.addView(controls, LinearLayout.LayoutParams(-1, 58))
-
-        val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        bottom.addView(keyButton("🎙", "Ditado por voz") { startDictation() },
-            LinearLayout.LayoutParams(0, 54, 1f))
-        bottom.addView(keyButton("Espaço", "Inserir espaço") { commit(" ") },
-            LinearLayout.LayoutParams(0, 54, 3.5f))
-        bottom.addView(keyButton("↵", "Enter") { sendEnter() },
-            LinearLayout.LayoutParams(0, 54, 1f))
-        root.addView(bottom, LinearLayout.LayoutParams(-1, 58))
         return root
     }
 
-    private fun keyButton(label: String, spoken: String, action: () -> Unit) =
+    private fun letters(root: LinearLayout) {
+        row(root, "1234567890".map { char(it.toString(), "Número $it") }, 45)
+        row(root, "qwertyuiop".map { char(it.toString(), "Letra $it") }, 54)
+        row(root, "asdfghjkl".map { char(it.toString(), "Letra $it") }, 54)
+        val third = mutableListOf(Key(if (shifted) "⇧" else "↑", "Alternar maiúsculas", 1.3f, {
+            shifted = !shifted
+            refresh()
+        }))
+        "zxcvbnm".forEach { third += char(it.toString(), "Letra $it") }
+        third += Key("⌫", "Apagar caractere anterior", 1.4f, { deleteChar() }, { deleteWord() })
+        row(root, third, 57)
+        row(root, listOf("á","é","í","ó","ú","ã","õ","ç").map {
+            Key(it, "Inserir $it", run = { commit(if (shifted) it.uppercase(Locale.ROOT) else it) })
+        }, 44)
+        row(root, listOf(
+            Key("?123", "Números e símbolos", 1.35f, { mode = Mode.SYMBOLS; refresh() }),
+            Key(",", "Vírgula; toque longo para ponto e vírgula", .8f, { commit(",") }, { commit(";") }),
+            Key("🎙", "Ditado por voz", 1.1f, { dictate() }),
+            Key("Espaço", "Inserir espaço", 4f, { commit(" ") }),
+            Key(".", "Ponto; toque longo para interrogação", .8f, { commit(".") }, { commit("?") }),
+            Key("↵", "Enter ou enviar", 1.15f, { enter() })
+        ), 58)
+    }
+
+    private fun symbols(root: LinearLayout) {
+        listOf("1234567890", "@#$%&-+()/", "*\"':;!?", "[]{}<>_=~").forEach { chars ->
+            row(root, chars.map { char(it.toString(), "Símbolo $it") }, 55)
+        }
+        row(root, listOf(
+            Key("ABC", "Voltar às letras", 1.3f, { mode = Mode.LETTERS; refresh() }),
+            Key("⌫", "Apagar caractere", 1f, { deleteChar() }, { deleteWord() }),
+            Key(",", "Vírgula", .8f, { commit(",") }),
+            Key("Espaço", "Inserir espaço", 3f, { commit(" ") }),
+            Key(".", "Ponto", .8f, { commit(".") }),
+            Key("↵", "Enter ou enviar", 1f, { enter() })
+        ), 58)
+    }
+
+    private fun emojis(root: LinearLayout) {
+        listOf(
+            listOf("😀","😃","😄","😁","😆","🥹","😂","🤣"),
+            listOf("😊","😍","🥰","😘","😎","🤔","😴","😭"),
+            listOf("👍","👎","👏","🙏","❤️","🔥","🎉","✨"),
+            listOf("😢","😡","🤗","🤩","💯","💙","🌟","🚀")
+        ).forEach { group ->
+            row(root, group.map { emoji -> Key(emoji, "Emoji $emoji", run = { commit(emoji) }) }, 57)
+        }
+        row(root, listOf(
+            Key("ABC", "Voltar às letras", 1.4f, { mode = Mode.LETTERS; refresh() }),
+            Key("⌫", "Apagar caractere", 1f, { deleteChar() }),
+            Key("Espaço", "Inserir espaço", 3f, { commit(" ") }),
+            Key("↵", "Enter ou enviar", 1f, { enter() })
+        ), 58)
+    }
+
+    private fun char(value: String, spoken: String): Key {
+        val shown = if (shifted) value.uppercase(Locale.ROOT) else value
+        return Key(shown, spoken, run = { commit(shown) })
+    }
+
+    private fun row(root: LinearLayout, keys: List<Key>, height: Int) {
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        keys.forEach { spec ->
+            val button = key(spec.label, spec.spoken, spec.run, spec.longRun)
+            line.addView(button, LinearLayout.LayoutParams(0, dp(height), spec.weight).apply {
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            })
+        }
+        root.addView(line, LinearLayout.LayoutParams(-1, dp(height + 5)))
+    }
+
+    private fun key(label: String, spoken: String, action: () -> Unit, long: (() -> Unit)? = null) =
         Button(this).apply {
             text = label
-            textSize = if (label.length > 2) 13f else 18f
+            textSize = if (label == "Espaço") 13f else if (label.length > 2) 14f else 19f
             isAllCaps = false
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = 0
+            minimumHeight = 0
+            setPadding(dp(2), 0, dp(2), 0)
             contentDescription = spoken
-            setOnClickListener { action() }
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF26364A.toInt()))
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                it.playSoundEffect(SoundEffectConstants.CLICK)
+                action()
+            }
+            if (long != null) setOnLongClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                long()
+                true
+            }
         }
 
     private fun commit(value: String) {
         currentInputConnection?.commitText(value, 1)
-        if (shifted && !symbols && value.length == 1 && value[0].isLetter()) {
+        if (shifted && value.any { it.isLetter() }) {
             shifted = false
-            refreshKeyboard()
+            refresh()
         }
     }
 
-    private fun refreshKeyboard() {
-        setInputView(buildKeyboard())
+    private fun deleteChar() { currentInputConnection?.deleteSurroundingText(1, 0) }
+
+    private fun deleteWord() {
+        val before = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
+        val count = before.takeLastWhile { !it.isWhitespace() }.length
+        currentInputConnection?.deleteSurroundingText(if (count == 0) 1 else count, 0)
     }
 
-    private fun startDictation() {
+    private fun refresh() { setInputView(keyboard()) }
+
+    private fun dictate() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            Toast.makeText(this, "Reconhecimento de voz indisponível neste aparelho.", Toast.LENGTH_LONG).show()
+            toast("Reconhecimento de voz indisponível neste aparelho.")
             return
         }
-        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Abra as configurações do RT Keyboard e autorize o microfone.", Toast.LENGTH_LONG).show()
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            toast("Abra as configurações e autorize o microfone.")
             return
         }
         recognizer?.destroy()
         recognizer = SpeechRecognizer.createSpeechRecognizer(this).also { speech ->
             speech.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: android.os.Bundle?) {}
+                override fun onReadyForSpeech(params: Bundle?) { toast("Pode falar.") }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() {}
-                override fun onError(error: Int) {
-                    Toast.makeText(this@RTKeyboardService, "Não foi possível reconhecer a fala. Tente novamente.", Toast.LENGTH_SHORT).show()
-                }
-                override fun onResults(results: android.os.Bundle?) {
-                    val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val text = words?.firstOrNull().orEmpty()
+                override fun onError(error: Int) { toast("Falha no ditado. Tente novamente.") }
+                override fun onResults(results: Bundle?) {
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull().orEmpty()
                     if (text.isNotBlank()) currentInputConnection?.commitText(text, 1)
                 }
-                override fun onPartialResults(partialResults: android.os.Bundle?) {}
-                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
             })
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            speech.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            }
-            speech.startListening(intent)
+            })
         }
     }
 
-    private fun sendEnter() {
+    private fun enter() {
         val connection = currentInputConnection ?: return
         val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)
-        if (action != null && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
-            connection.performEditorAction(action)
-        } else connection.commitText("\n", 1)
+        if (action != null && action != EditorInfo.IME_ACTION_NONE &&
+            action != EditorInfo.IME_ACTION_UNSPECIFIED) connection.performEditorAction(action)
+        else {
+            connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+            connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        }
     }
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
         recognizer?.destroy()
