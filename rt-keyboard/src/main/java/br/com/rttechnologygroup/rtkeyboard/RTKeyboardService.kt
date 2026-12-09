@@ -133,7 +133,7 @@ class RTKeyboardService : InputMethodService() {
         row(root, listOf(
             Key("?123", "Números e símbolos", 1.35f, { mode = Mode.SYMBOLS; refresh() }),
             Key(",", "Vírgula; toque longo para ponto e vírgula", .8f, { commit(",") }, { commit(";") }),
-            Key(if (isRecording) "■" else "🎙", if (isRecording) "Finalizar ditado Grok" else "Iniciar ditado Grok", 1.1f, { dictate() }),
+            Key(if (isRecording) "■" else "🎙", if (isRecording) "Finalizar ditado Groq" else "Iniciar ditado Groq", 1.1f, { dictate() }),
             Key("Espaço", "Inserir espaço", 4f, { commit(" ") }),
             Key(".", "Ponto; toque longo para interrogação", .8f, { commit(".") }, { commit("?") }),
             Key("↵", "Enter ou enviar", 1.15f, { enter() })
@@ -274,11 +274,11 @@ class RTKeyboardService : InputMethodService() {
 
     private fun dictate() {
         if (isRecording) {
-            finishGrokRecording()
+            finishGroqRecording()
             return
         }
-        if (!GrokApiClient.hasKey(this)) {
-            toast("Configure e teste sua chave Grok nas configurações antes de usar o ditado.")
+        if (!GroqApiClient.hasKey(this)) {
+            toast("Configure e teste sua chave Groq nas configurações antes de usar o ditado.")
             startActivity(Intent(this, KeyboardSettingsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
@@ -291,7 +291,7 @@ class RTKeyboardService : InputMethodService() {
             return
         }
         try {
-            val file = File(cacheDir, "rt-grok-dictation-${System.currentTimeMillis()}.m4a")
+            val file = File(cacheDir, "rt-groq-dictation-${System.currentTimeMillis()}.m4a")
             recordingFile = file
             val audioRecorder = MediaRecorder()
             recorder = audioRecorder
@@ -304,14 +304,14 @@ class RTKeyboardService : InputMethodService() {
             audioRecorder.setMaxDuration(120000)
             audioRecorder.setOnInfoListener { _, what, _ ->
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
-                    mainHandler.post { if (isRecording) finishGrokRecording() }
+                    mainHandler.post { if (isRecording) finishGroqRecording() }
                 }
             }
             audioRecorder.setOutputFile(file.absolutePath)
             audioRecorder.prepare()
             audioRecorder.start()
             isRecording = true
-            toast("Ditado Grok iniciado. Fale agora e toque novamente para finalizar.")
+            toast("Ditado Groq iniciado. Fale agora e toque novamente para finalizar.")
             refresh()
         } catch (error: Exception) {
             recorder?.release()
@@ -324,7 +324,7 @@ class RTKeyboardService : InputMethodService() {
         }
     }
 
-    private fun finishGrokRecording() {
+    private fun finishGroqRecording() {
         val audioFile = recordingFile
         try {
             recorder?.stop()
@@ -349,19 +349,19 @@ class RTKeyboardService : InputMethodService() {
             toast("Não foi possível obter áudio suficiente para transcrever.")
             return
         }
-        toast("Enviando áudio para o Grok transcrever…")
+        toast("Enviando áudio para o Groq transcrever…")
         network.execute {
             try {
-                val transcript = GrokApiClient.transcribeAudio(this, audioFile)
+                val transcript = GroqApiClient.transcribeAudio(this, audioFile)
                 mainHandler.post {
                     currentInputConnection?.commitText(transcript, 1)
                     RTSoundEngine.play(this, RTSoundEngine.Event.SUCCESS)
-                    toast("Ditado Grok inserido.")
+                    toast("Ditado Groq inserido.")
                 }
             } catch (error: Exception) {
                 mainHandler.post {
                     RTSoundEngine.play(this, RTSoundEngine.Event.ERROR)
-                    toast(error.message ?: "Falha na transcrição Grok.")
+                    toast(error.message ?: "Falha na transcrição Groq.")
                 }
             } finally {
                 audioFile.delete()
