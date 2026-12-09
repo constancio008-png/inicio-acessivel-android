@@ -16,8 +16,8 @@ android {
         applicationId = "br.com.rttechnologygroup.rtkeyboard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.0"
+        versionCode = 7
+        versionName = "1.1.0"
     }
     signingConfigs {
         create("release") {
