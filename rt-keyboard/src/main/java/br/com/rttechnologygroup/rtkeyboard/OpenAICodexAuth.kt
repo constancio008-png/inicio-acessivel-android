@@ -48,7 +48,9 @@ object OpenAICodexAuth {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val hostId = getOrCreateHostId(prefs)
         val previous = readEncrypted(context)
-        val previousClientId = previous?.optString("client_id").orEmpty().takeIf { it.isNotBlank() }
+        val previousClientId = prefs.getString("registered_client_id", null)
+            ?.takeIf { it.isNotBlank() }
+            ?: previous?.optString("client_id").orEmpty().takeIf { it.isNotBlank() }
         val verifier = randomUrlSafe(32)
         val challenge = Base64.encodeToString(
             MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
@@ -104,6 +106,9 @@ object OpenAICodexAuth {
             if (previousClientId != null && returnedClientId != null && returnedClientId != previousClientId) {
                 throw IllegalStateException("A OpenAI retornou um identificador de cliente diferente do cadastro selecionado.")
             }
+            // Preserve the issued registration before exchanging the one-time code.
+            // If the code expires or the exchange fails, the next attempt must reuse this client ID.
+            prefs.edit().putString("registered_client_id", clientId).commit()
 
             val tokens = exchangeCode(clientId, code, verifier)
             val grantedScopes = tokens.optString("scope")
@@ -153,26 +158,32 @@ object OpenAICodexAuth {
 
     private fun receiveCallback(server: ServerSocket): android.net.Uri {
         server.use { listener ->
-            listener.accept().use { socket ->
-                socket.soTimeout = 15000
-                val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.US_ASCII))
-                val request = reader.readLine() ?: throw IllegalStateException("Retorno vazio do navegador.")
-                while (true) {
-                    val header = reader.readLine() ?: break
-                    if (header.isEmpty()) break
+            while (true) {
+                val socket = listener.accept()
+                socket.use { client ->
+                    client.soTimeout = 15000
+                    val reader = BufferedReader(InputStreamReader(client.getInputStream(), Charsets.US_ASCII))
+                    val request = reader.readLine() ?: return@use
+                    while (true) {
+                        val header = reader.readLine() ?: break
+                        if (header.isEmpty()) break
+                    }
+                    val parts = request.split(" ")
+                    val target = parts.getOrNull(1) ?: "/"
+                    val validCallback = target == "/auth/callback" || target.startsWith("/auth/callback?")
+                    val response = if (validCallback) {
+                        """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RT Connect</title></head><body><main><h1>Autorização recebida</h1><p>O RT Keyboard recebeu o retorno da OpenAI e está concluindo a conexão.</p><p>Se o aplicativo não abrir automaticamente, use o botão abaixo.</p><p><a href="rtkeyboard://oauth/return">Voltar ao RT Keyboard</a></p></main><script>setTimeout(function(){window.location.href='rtkeyboard://oauth/return';},350);</script></body></html>"""
+                    } else {
+                        """<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>RT Connect</title><body><p>RT Connect está aguardando o retorno de autorização.</p></body></html>"""
+                    }
+                    val bytes = response.toByteArray(Charsets.UTF_8)
+                    val status = if (validCallback) "200 OK" else "404 Not Found"
+                    val output = client.getOutputStream()
+                    output.write(("HTTP/1.1 $status\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray(Charsets.US_ASCII))
+                    output.write(bytes)
+                    output.flush()
+                    if (validCallback) return android.net.Uri.parse("http://127.0.0.1$target")
                 }
-                val parts = request.split(" ")
-                val target = parts.getOrNull(1) ?: "/"
-                val response = "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><title>RT Connect</title><body><h2>Autorização recebida</h2><p>Você já pode voltar ao RT Keyboard.</p></body></html>"
-                val bytes = response.toByteArray(Charsets.UTF_8)
-                val output = socket.getOutputStream()
-                output.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray(Charsets.US_ASCII))
-                output.write(bytes)
-                output.flush()
-                if (!target.startsWith("/auth/callback?")) {
-                    throw IllegalStateException("O navegador retornou para um endereço inesperado.")
-                }
-                return android.net.Uri.parse("http://127.0.0.1$target")
             }
         }
     }
@@ -208,7 +219,11 @@ object OpenAICodexAuth {
             if (connection.responseCode !in 200..299) {
                 val error = try { JSONObject(text).optString("error_description", JSONObject(text).optString("error")) }
                 catch (_: Exception) { "HTTP ${connection.responseCode}" }
-                throw IllegalStateException("Falha na autorização OpenAI: $error")
+                val status = connection.responseCode
+                val detail = if (error == "invalid_grant") {
+                    "invalid_grant (HTTP $status): o código expirou, já foi utilizado ou não corresponde ao verificador desta tentativa. Inicie uma nova autorização; o cadastro da aplicação será reutilizado."
+                } else "$error (HTTP $status)"
+                throw IllegalStateException("Falha na autorização OpenAI: $detail")
             }
             return JSONObject(text)
         } finally {
