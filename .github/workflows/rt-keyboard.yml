@@ -1,0 +1,55 @@
+name: RT Keyboard - compilação independente
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'rt-keyboard/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - '.github/workflows/rt-keyboard.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rt-keyboard-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Instalar plataforma e ferramentas Android
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Compilar RT Keyboard
+        run: gradle :rt-keyboard:assembleDebug
+
+      - name: Publicar APK de teste como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: rt-keyboard-debug
+          path: rt-keyboard/build/outputs/apk/debug/rt-keyboard-debug.apk
+          if-no-files-found: error
+          retention-days: 14
