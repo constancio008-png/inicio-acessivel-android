@@ -66,7 +66,7 @@ class RTKeyboardService : InputMethodService() {
         header.addView(key("⚙", "Configurações do RT Keyboard", action = {
             startActivity(Intent(this, KeyboardSettingsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }, LinearLayout.LayoutParams(dp(52), dp(44)))
+        }), LinearLayout.LayoutParams(dp(52), dp(44)))
         root.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
 
         when (mode) {
