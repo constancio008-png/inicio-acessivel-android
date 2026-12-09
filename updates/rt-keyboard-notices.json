@@ -6,7 +6,7 @@
       "id": "rt-keyboard-121-code9-groqcloud-20261209",
       "active": true,
       "title": "🛠️ RT Keyboard 1.2.1 — correção Groq Cloud",
-      "message": "Olá! Uma pequena correção importante chegou. 💙\\n\\nO RT Keyboard agora usa a Groq Cloud, com a página correta para criar chaves em console.groq.com/keys e os endereços oficiais da API Groq.\\n\\nPor segurança, a chave antiga da xAI não é reutilizada. Abra Configurações, entre em Groq Cloud e cadastre sua nova chave (gsk_...).\\n\\nEsta atualização mantém o restante do teclado como estava. Obrigado por avisar e ajudar a melhorar o RT Keyboard!\\n\\nRT Technology Group"
+      "message": "Olá! Uma pequena correção importante chegou. 💙\n\nO RT Keyboard agora usa a Groq Cloud, com a página correta para criar chaves em console.groq.com/keys e os endereços oficiais da API Groq.\n\nPor segurança, a chave antiga da xAI não é reutilizada. Abra Configurações, entre em Groq Cloud e cadastre sua nova chave (gsk_...).\n\nEsta atualização mantém o restante do teclado como estava. Obrigado por avisar e ajudar a melhorar o RT Keyboard!\n\nRT Technology Group"
     }
   ]
 }
