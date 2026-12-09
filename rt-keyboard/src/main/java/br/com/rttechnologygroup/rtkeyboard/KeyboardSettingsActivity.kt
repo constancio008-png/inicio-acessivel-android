@@ -174,8 +174,11 @@ class KeyboardSettingsActivity : Activity() {
                     GrokApiClient.saveKey(this, candidate)
                     runOnUiThread {
                         dialog.dismiss()
-                        showMessage("Grok conectado!", "$result\\n\\nA chave foi salva com proteção do Android Keystore. O ditado por voz agora pode usar a transcrição da xAI.")
-                        recreate()
+                        AlertDialog.Builder(this@KeyboardSettingsActivity)
+                            .setTitle("Grok conectado!")
+                            .setMessage("$result\\n\\nA chave foi salva com proteção do Android Keystore. O ditado por voz agora pode usar a transcrição da xAI.")
+                            .setPositiveButton("Entendi") { _, _ -> recreate() }
+                            .show()
                     }
                 } catch (error: Exception) {
                     runOnUiThread {
@@ -208,8 +211,11 @@ class KeyboardSettingsActivity : Activity() {
         clear.setOnClickListener {
             GrokApiClient.clearKey(this)
             dialog.dismiss()
-            showMessage("Chave removida", "A chave foi apagada do armazenamento protegido. O ditado Grok está desativado.")
-            recreate()
+            AlertDialog.Builder(this@KeyboardSettingsActivity)
+                .setTitle("Chave removida")
+                .setMessage("A chave foi apagada do armazenamento protegido. O ditado Grok está desativado.")
+                .setPositiveButton("Entendi") { _, _ -> recreate() }
+                .show()
         }
         dialog.show()
     }
