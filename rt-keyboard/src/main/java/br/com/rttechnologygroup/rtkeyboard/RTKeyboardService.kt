@@ -123,7 +123,8 @@ class RTKeyboardService : InputMethodService() {
             spoken = "Apagar caractere anterior",
             weight = 1.4f,
             run = { deleteChar() },
-            longRun = { deleteWord() }
+            longRun = { deleteWord() },
+            longLabel = "Apagar palavra anterior"
         )
         row(root, third, 57)
         row(root, listOf("á","é","í","ó","ú","ã","õ","ç").map {
@@ -172,7 +173,13 @@ class RTKeyboardService : InputMethodService() {
 
     private fun char(value: String, spoken: String): Key {
         val shown = if (shifted) value.uppercase(Locale.ROOT) else value
-        return Key(shown, spoken, run = { commit(shown) })
+        val actionDescription = when {
+            spoken.startsWith("Letra ") -> "Inserir letra ${spoken.removePrefix("Letra ")}"
+            spoken.startsWith("Número ") -> "Inserir número ${spoken.removePrefix("Número ")}"
+            spoken.startsWith("Símbolo ") -> "Inserir símbolo ${spoken.removePrefix("Símbolo ")}"
+            else -> spoken
+        }
+        return Key(shown, actionDescription, run = { commit(shown) })
     }
 
     private fun row(root: LinearLayout, keys: List<Key>, height: Int) {
