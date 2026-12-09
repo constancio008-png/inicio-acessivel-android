@@ -20,3 +20,12 @@ O modelo recomendado atualmente para transcrição de áudio gravado é `gpt-tra
 ## Áudio
 
 Os sons próprios do teclado serão adicionados como arquivos PCM de alta qualidade, com geração/processamento por ferramentas Python. A indicação “24 bits” descreve a profundidade dos arquivos de áudio; o Android poderá reproduzi-los por seu caminho de áudio com a conversão suportada pelo dispositivo.
+
+## 0.4.0 — versão de testes
+
+- Consulta do manifesto remoto de avisos em `updates/rt-keyboard-notices.json`.
+- Verificação do manifesto de atualização e exibição de avisos remotos nas configurações.
+- O aviso remoto de teste está ativo para validar a comunicação com o GitHub.
+- A integração OpenAI Codex ainda não está disponível nesta versão. O OAuth Android exige um public client e callback HTTPS; a execução também depende de um runtime Codex compilado e validado para Android.
+
+Esta versão é publicada como pré-lançamento para testes. A autenticação Codex não deve ser considerada funcional até a conclusão das etapas descritas em `docs/CHATGPT_CONNECT.md`.
