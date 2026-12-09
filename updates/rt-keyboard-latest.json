@@ -3,9 +3,9 @@
   "appId": "br.com.rttechnologygroup.rtkeyboard",
   "versionCode": 4,
   "versionName": "0.4.0",
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-29/RT-Keyboard.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-29",
-  "sha256": "e4638934fac87216fc4ed588758dc81b3f38df6b449514ba67b000f12006c170",
-  "publishedAt": "2026-12-09T20:35:33Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-38/RT-Keyboard.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-38",
+  "sha256": "cc110f51b4305b6f9046bb12fcb8a589e7ab1943d4ab7928be87d73d811fa351",
+  "publishedAt": "2026-12-09T20:44:08Z",
   "changelog": "RT Keyboard 0.4.0 de testes: melhorias nos serviços remotos e consulta de avisos. A integração OpenAI Codex ainda está em preparação e não está disponível nesta versão."
 }
