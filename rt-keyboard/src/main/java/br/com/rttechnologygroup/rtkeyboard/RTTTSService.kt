@@ -20,7 +20,7 @@ class RTTTSService : TextToSpeechService() {
         if (original.isBlank()) { callback.done(); return }
         try {
             val prefs = getSharedPreferences("rt_tts_settings", MODE_PRIVATE)
-            val shortControl = original.length <= 100 || Regex("(?i).*(botão|toque duas vezes|campo de edição|caixa de seleção|aba|menu).*").matches(original)
+            val shortControl = Regex("(?i).*(botão|toque duas vezes|campo de edição|caixa de seleção|aba|menu|interruptor|lista|caixa combinada|link).*").containsMatchIn(original)
             val enabled = prefs.getBoolean("context_ai", false)
             val mode = prefs.getString("reading_mode", "auto") ?: "auto"
             val prepared = if (enabled && !shortControl) GrokTtsClient.addContext(this, original, mode) else original
