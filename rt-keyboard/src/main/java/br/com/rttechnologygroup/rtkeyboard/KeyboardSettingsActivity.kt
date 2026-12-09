@@ -102,7 +102,7 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(heading("RT TTS — mecanismo de voz"))
         root.addView(info("Mecanismo de síntese de fala com vozes Grok, controles expressivos e interpretação contextual opcional."))
         root.addView(action("Abrir configurações do RT TTS") { startActivity(Intent(this, RTTTSSettingsActivity::class.java)) })
-        root.addView(action("Selecionar RT TTS no Android") { startActivity(Intent(android.speech.tts.TextToSpeech.Engine.ACTION_TTS_SETTINGS)) })
+        root.addView(action("Selecionar RT TTS no Android") { openAndroidTtsSettings() })
         root.addView(heading("Groq — ditado inteligente"))
         root.addView(info(if (GroqApiClient.hasKey(this)) {
             "Chave Groq configurada e protegida neste aparelho. O ditado por voz pode usar o reconhecimento de fala da Groq Cloud."
@@ -112,6 +112,16 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(action("Configurar Groq e chave de API") { showGroqSettings() })
         root.addView(info("A API é cobrada conforme o uso. O áudio do ditado será enviado à Groq Cloud para transcrição quando você acionar o microfone."))
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+
+    private fun openAndroidTtsSettings() {
+        val ttsSettings = Intent("com.android.settings.TTS_SETTINGS")
+        if (ttsSettings.resolveActivity(packageManager) != null) {
+            startActivity(ttsSettings)
+        } else {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
     }
 
     private fun showGroqSettings() {
