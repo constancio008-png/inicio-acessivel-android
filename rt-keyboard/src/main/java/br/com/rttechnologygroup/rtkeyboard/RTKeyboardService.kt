@@ -184,7 +184,7 @@ class RTKeyboardService : InputMethodService() {
                     "⌫" -> RTSoundEngine.Event.DELETE
                     else -> RTSoundEngine.Event.KEY
                 }
-                RTSoundEngine.play(this, sound)
+                RTSoundEngine.play(this@RTKeyboardService, sound)
                 action()
             }
             if (long != null) setOnLongClickListener {
@@ -192,7 +192,7 @@ class RTKeyboardService : InputMethodService() {
                 if (prefs.getBoolean("vibration_enabled", true)) {
                     it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 }
-                RTSoundEngine.play(this, RTSoundEngine.Event.LONG)
+                RTSoundEngine.play(this@RTKeyboardService, RTSoundEngine.Event.LONG)
                 long()
                 true
             }
