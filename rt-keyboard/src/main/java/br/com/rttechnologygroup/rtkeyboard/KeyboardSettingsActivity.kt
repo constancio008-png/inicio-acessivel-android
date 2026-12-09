@@ -92,6 +92,7 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(heading("Atualizações e serviços remotos"))
         root.addView(info("O RT Keyboard consulta manifestos oficiais hospedados no GitHub."))
         root.addView(action("Verificar atualizações") { checkUpdates() })
+        root.addView(action("Baixar APK diretamente pelo GitHub") { downloadLatestFromGithub() })
         root.addView(action("Consultar avisos remotos") { checkRemoteNotices() })
         root.addView(heading("Recursos desta versão"))
         root.addView(info("• Teclado QWERTY, números e símbolos."))
@@ -302,44 +303,185 @@ class KeyboardSettingsActivity : Activity() {
         }
     }
 
+    private data class UpdateCandidate(
+        val versionName: String,
+        val versionCode: Long,
+        val downloadUrl: String,
+        val changelog: String,
+        val source: String
+    )
+
+    private fun compareVersions(first: String, second: String): Int {
+        fun parts(value: String) = value.split(".").map { it.toIntOrNull() ?: 0 }
+        val a = parts(first)
+        val b = parts(second)
+        for (index in 0 until maxOf(a.size, b.size)) {
+            val left = a.getOrElse(index) { 0 }
+            val right = b.getOrElse(index) { 0 }
+            if (left != right) return left.compareTo(right)
+        }
+        return 0
+    }
+
+    private fun readRemoteJson(url: String, githubApi: Boolean = false): String {
+        val separator = if (url.contains("?")) "&" else "?"
+        val freshUrl = "$url\${separator}cache_bust=\${System.currentTimeMillis()}"
+        val connection = (URL(freshUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 20000
+            requestMethod = "GET"
+            useCaches = false
+            setRequestProperty("Accept", if (githubApi) "application/vnd.github+json" else "application/json")
+            setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0")
+            setRequestProperty("Pragma", "no-cache")
+            setRequestProperty("User-Agent", "RT-Keyboard-Android")
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) throw IllegalStateException("Servidor respondeu HTTP $status.")
+            return body
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun fetchLatestGithubRelease(): UpdateCandidate? {
+        val body = readRemoteJson(
+            "https://api.github.com/repos/constancio008-png/inicio-acessivel-android/releases?per_page=30",
+            githubApi = true
+        )
+        val releases = org.json.JSONArray(body)
+        for (index in 0 until releases.length()) {
+            val release = releases.optJSONObject(index) ?: continue
+            if (release.optBoolean("draft", false)) continue
+            val name = release.optString("name")
+            val version = Regex("""RT Keyboard v([0-9]+(?:\.[0-9]+){1,3})""", RegexOption.IGNORE_CASE)
+                .find(name)?.groupValues?.getOrNull(1) ?: continue
+            val assets = release.optJSONArray("assets") ?: continue
+            var apkUrl: String? = null
+            for (assetIndex in 0 until assets.length()) {
+                val asset = assets.optJSONObject(assetIndex) ?: continue
+                if (asset.optString("name") == "RT-Keyboard.apk") {
+                    apkUrl = asset.optString("browser_download_url")
+                        .takeIf { it.startsWith("https://github.com/") }
+                    break
+                }
+            }
+            if (apkUrl != null) {
+                return UpdateCandidate(
+                    versionName = version,
+                    versionCode = -1,
+                    downloadUrl = apkUrl,
+                    changelog = release.optString("body", "Nova versão publicada no GitHub."),
+                    source = "GitHub Releases"
+                )
+            }
+        }
+        return null
+    }
+
     private fun checkUpdates() {
-        Toast.makeText(this, "Consultando o manifesto de atualizações…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Verificando atualizações no GitHub…", Toast.LENGTH_SHORT).show()
+        io.execute {
+            var manifestCandidate: UpdateCandidate? = null
+            var manifestError: String? = null
+            var githubCandidate: UpdateCandidate? = null
+            var githubError: String? = null
+
+            try {
+                val json = JSONObject(readRemoteJson(MANIFEST_URL))
+                if (json.optString("appId") != packageName) {
+                    throw IllegalStateException("O manifesto recebido pertence a outro aplicativo.")
+                }
+                val url = json.getString("downloadUrl")
+                if (!url.startsWith("https://github.com/") || !url.endsWith("/RT-Keyboard.apk")) {
+                    throw IllegalStateException("O endereço de download do manifesto não é confiável.")
+                }
+                manifestCandidate = UpdateCandidate(
+                    versionName = json.getString("versionName"),
+                    versionCode = json.getLong("versionCode"),
+                    downloadUrl = url,
+                    changelog = json.optString("changelog", "Nova versão disponível."),
+                    source = "manifesto remoto"
+                )
+            } catch (error: Exception) {
+                manifestError = error.message ?: "Falha ao ler o manifesto."
+            }
+
+            try {
+                githubCandidate = fetchLatestGithubRelease()
+            } catch (error: Exception) {
+                githubError = error.message ?: "Falha ao consultar GitHub Releases."
+            }
+
+            val candidates = listOfNotNull(manifestCandidate, githubCandidate)
+            val newest = candidates.maxWithOrNull { left, right ->
+                compareVersions(left.versionName, right.versionName)
+            }
+
+            runOnUiThread {
+                if (newest == null) {
+                    showMessage(
+                        "Não foi possível verificar",
+                        "Não consegui consultar o manifesto nem as publicações do GitHub.\n\n" +
+                            "Manifesto: \${manifestError ?: "sem resposta"}.\n" +
+                            "GitHub Releases: \${githubError ?: "sem resposta"}."
+                    )
+                    return@runOnUiThread
+                }
+
+                val newerByCode = newest.versionCode > BuildConfig.VERSION_CODE
+                val newerByName = compareVersions(newest.versionName, BuildConfig.VERSION_NAME) > 0
+                if (newerByCode || newerByName) {
+                    AlertDialog.Builder(this)
+                        .setTitle("RT Keyboard \${newest.versionName} disponível")
+                        .setMessage(
+                            "\${newest.changelog}\n\n" +
+                                "Instalada: \${BuildConfig.VERSION_NAME} (código \${BuildConfig.VERSION_CODE}).\n" +
+                                "Disponível: \${newest.versionName}.\n" +
+                                "Fonte: \${newest.source}."
+                        )
+                        .setPositiveButton("Baixar APK pelo GitHub") { _, _ ->
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(newest.downloadUrl)))
+                        }
+                        .setNegativeButton("Mais tarde", null)
+                        .show()
+                } else {
+                    val githubStatus = githubCandidate?.let { "GitHub Releases: \${it.versionName}." }
+                        ?: "GitHub Releases indisponível nesta consulta."
+                    showMessage(
+                        "Verificação concluída",
+                        "Versão instalada: \${BuildConfig.VERSION_NAME} (código \${BuildConfig.VERSION_CODE}).\n" +
+                            "Manifesto: \${manifestCandidate?.versionName ?: "indisponível"}.\n" +
+                            "$githubStatus\n\n" +
+                            "Não foi encontrada uma versão mais recente."
+                    )
+                }
+            }
+        }
+    }
+
+    private fun downloadLatestFromGithub() {
+        Toast.makeText(this, "Localizando o APK mais recente no GitHub…", Toast.LENGTH_SHORT).show()
         io.execute {
             try {
-                val connection = (URL(MANIFEST_URL).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 12000
-                    readTimeout = 12000
-                    requestMethod = "GET"
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("Cache-Control", "no-cache")
-                }
-                val data = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
-                val json = JSONObject(data)
-                val appId = json.getString("appId")
-                val remoteCode = json.getLong("versionCode")
-                val remoteName = json.getString("versionName")
-                val download = json.getString("downloadUrl")
-                val notes = json.optString("changelog", "Nova versão disponível.")
+                val release = fetchLatestGithubRelease()
+                    ?: throw IllegalStateException("Nenhuma publicação do RT Keyboard com APK foi encontrada.")
                 runOnUiThread {
-                    if (appId != packageName) {
-                        showMessage("Manifesto inválido", "O manifesto recebido não pertence a este aplicativo.")
-                    } else if (remoteCode > BuildConfig.VERSION_CODE) {
-                        AlertDialog.Builder(this)
-                            .setTitle("RT Keyboard $remoteName disponível")
-                            .setMessage("$notes\n\nSua versão: ${BuildConfig.VERSION_NAME}. Nova versão: $remoteName.")
-                            .setPositiveButton("Baixar atualização") { _, _ ->
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(download)))
-                            }
-                            .setNegativeButton("Mais tarde", null)
-                            .show()
-                    } else {
-                        showMessage("Você está atualizado", "O RT Keyboard ${BuildConfig.VERSION_NAME} já é a versão mais recente.")
-                    }
+                    AlertDialog.Builder(this)
+                        .setTitle("RT Keyboard \${release.versionName}")
+                        .setMessage("Abrir o download oficial do APK no GitHub?\n\nA versão instalada é \${BuildConfig.VERSION_NAME}.")
+                        .setPositiveButton("Abrir download") { _, _ ->
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.downloadUrl)))
+                        }
+                        .setNegativeButton("Cancelar", null)
+                        .show()
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    showMessage("Não foi possível verificar", "Confira sua conexão com a internet e tente novamente.")
+                    showMessage("Download indisponível", error.message ?: "Não foi possível localizar o APK no GitHub.")
                 }
             }
         }
