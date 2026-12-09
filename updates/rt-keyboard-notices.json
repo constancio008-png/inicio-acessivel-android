@@ -3,10 +3,10 @@
   "appId": "br.com.rttechnologygroup.rtkeyboard",
   "notices": [
     {
-      "id": "rt-keyboard-110-code7-20261209",
+      "id": "rt-keyboard-120-code8-grok-20261209",
       "active": true,
-      "title": "🎉 RT Keyboard 1.1.0 — código 7",
-      "message": "Olá! Chegou uma nova etapa do RT Keyboard. 💙\n\nEsta versão traz novas opções de acessibilidade, escolha entre layouts QWERTY, AZERTY, QWERTZ e Dvorak, ajuste do tamanho das teclas e melhorias na conexão segura com o ChatGPT.\n\nTambém estamos testando o retorno automático do navegador após a autorização. Se algo não concluir corretamente, conte para nós: seu teste ajuda a melhorar o RT Connect.\n\nNenhuma configuração será alterada sem sua escolha.\n\nRT Technology Group — Toque em Entendi para fechar."
+      "title": "🚀 RT Keyboard 1.2.0 — chegou o Grok!",
+      "message": "Olá! O RT Keyboard está dando um passo novo. 💙\n\nAgora você pode configurar sua chave de API da xAI, abrir o Console oficial para obter uma chave e testar a conexão dentro do próprio teclado.\n\nCom a conexão ativa, o botão de microfone usa o reconhecimento de fala Grok para transcrever seu ditado em português. O áudio só é enviado quando você inicia e finaliza o ditado. O uso da API pode gerar cobrança.\n\nTambém melhoramos as descrições das ações para o TalkBack dizer com mais clareza o que cada tecla faz.\n\nRT Technology Group — obrigado por testar com a gente!"
     }
   ]
 }
