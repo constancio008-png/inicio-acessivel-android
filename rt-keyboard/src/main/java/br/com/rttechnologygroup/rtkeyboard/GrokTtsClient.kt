@@ -46,7 +46,7 @@ object GrokTtsClient {
         val system = "Prepare o texto para síntese de voz em português brasileiro. Preserve integralmente sentido, nomes, números e instruções. Não invente, resuma ou explique. Devolva somente o texto original com tags expressivas xAI usadas com moderação, como <soft>, <emphasis>, <slow>, <loud> e [pause]. Para controles, mantenha tom neutro. Perfil: " + mode
         val messages = org.json.JSONArray().put(JSONObject().put("role", "system").put("content", system))
             .put(JSONObject().put("role", "user").put("content", text))
-        val body = JSONObject().put("model", "grok-4-fast").put("temperature", 0.2).put("messages", messages).toString()
+        val body = JSONObject().put("model", "grok-4.7").put("temperature", 0.2).put("messages", messages).toString()
         val c = (URL("https://api.x.ai/v1/chat/completions").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; connectTimeout = 12000; readTimeout = 20000; doOutput = true
             setRequestProperty("Authorization", "Bearer " + key); setRequestProperty("Content-Type", "application/json")
