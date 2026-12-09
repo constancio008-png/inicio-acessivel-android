@@ -3,9 +3,9 @@
   "appId": "br.com.rttechnologygroup.rtkeyboard",
   "versionCode": 10,
   "versionName": "1.2.2",
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-79/RT-Keyboard.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-79",
-  "sha256": "23b83b9b7ece2cc77a61161c873ba048a0b700e0fb6dd025e8d8e0c8743c1539",
-  "publishedAt": "2026-12-09T23:06:20Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-80/RT-Keyboard.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-80",
+  "sha256": "098da0d2807b52475ea64f3b95b96d9c4e5dde78e68c2e20f1e8218e7e16ab33",
+  "publishedAt": "2026-12-09T23:16:26Z",
   "changelog": "RT Keyboard v1.2.2: melhorias no verificador de atualizações, consulta sem cache ao manifesto e fallback para GitHub Releases, com download direto do APK."
 }
