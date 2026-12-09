@@ -17,6 +17,7 @@ import android.widget.Switch
 import android.widget.SeekBar
 import android.widget.ScrollView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -38,6 +39,7 @@ class KeyboardSettingsActivity : Activity() {
             textSize = 30f
             setTextColor(0xFF8FC5FF.toInt())
             contentDescription = "RT Keyboard, teclado acessível da RT Technology Group"
+            ViewCompat.setAccessibilityHeading(this, true)
         })
         root.addView(info("Um espaço completo de escrita, pensado desde o início para pessoas cegas e com baixa visão."))
         root.addView(heading("Personalização e acessibilidade"))
@@ -288,6 +290,7 @@ class KeyboardSettingsActivity : Activity() {
         textSize = 19f
         setTextColor(0xFF8FC5FF.toInt())
         setPadding(0, dp(22), 0, dp(8))
+        ViewCompat.setAccessibilityHeading(this, true)
     }
 
     private fun info(value: String) = TextView(this).apply {
