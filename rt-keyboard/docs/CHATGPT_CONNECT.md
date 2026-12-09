@@ -9,7 +9,7 @@ O aplicativo abre o navegador do sistema e recebe o retorno em um servidor HTTP 
 ## Fluxo implementado
 
 1. Primeira autorização usa `client_id=dynamic_agent_client`, `agent_name_hint=RT Keyboard` e um `ext_agent_host_id` persistente por instalação.
-2. O app inicia o listener local em `127.0.0.1:1455) antes de abrir o navegador.
+2. O app inicia o listener local em `127.0.0.1:1455` antes de abrir o navegador.
 3. Solicita `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`.
 4. Valida o state e troca o código usando o client ID emitido no callback e o PKCE verifier.
 5. Valida a assinatura do ID token usando as chaves JWKS da OpenAI, issuer, audience, expiração e nonce.
@@ -20,7 +20,7 @@ O usuário pode consultar o status da conta ou desconectar a sessão nas configu
 
 ## Limite atual: execução Codex
 
-A autorização da conta não significa que o runtime Codex esteja executando no Android. O app-server exige um processo local compatível com a ABI do aparelho e comunicação JSON-RPC por stdin/stdout. O repositório ainda precisa de um binário Codex Android arm64-v8a, empacotamento e testes no Android 14, além do cliente de eventos e aprovações. Até essa etapa, a interface deve informar que a conta está conectada, mas a execução Codex está em preparação.
+A autorização da conta não significa que o runtime Codex esteja executando no Android. O app-server exige um processo local compatível com a ABI do aparelho e comunicação JSON-RPC por stdin/stdout. O repositório ainda precisa de um binário Codex Android arm64-v8a, empacotamento e testes no Android 14, além do cliente de eventos e aprovações. Até essa etapa, a interface informa que a conta pode ser conectada, mas a execução Codex está em preparação.
 
 ## Documentação oficial
 
@@ -32,7 +32,7 @@ A autorização da conta não significa que o runtime Codex esteja executando no
 
 ## Segurança
 
-- O listener só vincula `127.0.0.1`, nunca `0.0.0.0).
+- O listener só vincula `127.0.0.1`, nunca `0.0.0.0`.
 - O listener é aberto apenas durante a autorização e fechado após o callback.
 - Cada tentativa gera state, nonce e PKCE verifier aleatórios.
 - Tokens não são escritos em logs nem enviados ao GitHub.
