@@ -91,16 +91,55 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Shift, apagar palavra, ditado e Enter inteligente."))
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
         root.addView(heading("RT Connect — ChatGPT"))
-        root.addView(info("A integração Codex está em preparação. No Android nativo, a autorização exige um OAuth public client e um callback HTTPS associado ao aplicativo ou a um backend. O runtime Codex também precisa ser compilado e validado para Android; esta versão ainda não conclui essas etapas."))
+        root.addView(info("Conecte sua conta ChatGPT pelo navegador, sem precisar de domínio próprio ou chave de API. A autorização usa callback local protegido por PKCE. O runtime de execução Codex para Android continua em etapa separada de validação."))
         root.addView(action("Configurar conexão OpenAI Codex") { showCodexAuthorizationSetup() })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
     private fun showCodexAuthorizationSetup() {
-        AlertDialog.Builder(this)
+        val current = OpenAICodexAuth.status(this)
+        val message = current?.let { "Conta conectada:\n$it\n\nAs credenciais ficam protegidas pelo Android Keystore. A execução do Codex app-server no Android ainda está sendo validada." }
+            ?: "Nenhuma conta ChatGPT conectada. Toque em Continuar com ChatGPT para abrir o navegador e autorizar o RT Keyboard. Não é necessário domínio próprio, senha no aplicativo ou chave de API."
+        val dialog = AlertDialog.Builder(this)
             .setTitle("RT Connect — OpenAI Codex")
-            .setMessage("Esta versão ainda não está conectada ao OpenAI Codex. Para Android nativo, precisamos registrar um OAuth public client, configurar um callback HTTPS associado ao aplicativo ou a um backend, implementar PKCE e validar os tokens. Depois, também precisamos disponibilizar um runtime Codex compatível com Android. Não informe sua senha nem cole tokens ou chaves nesta tela.")
-            .setPositiveButton("Entendi", null).show()
+            .setMessage(message)
+            .setPositiveButton(if (current == null) "Continuar com ChatGPT" else "Conectar outra conta") { _, _ ->
+                startCodexAuthorization()
+            }
+            .setNegativeButton("Fechar", null)
+        if (current != null) {
+            dialog.setNeutralButton("Desconectar") { _, _ ->
+                OpenAICodexAuth.disconnect(this)
+                showMessage("Conta desconectada", "As credenciais locais foram removidas.")
+            }
+        }
+        dialog.show()
+    }
+
+    private fun startCodexAuthorization() {
+        Toast.makeText(this, "Preparando autorização segura…", Toast.LENGTH_LONG).show()
+        io.execute {
+            try {
+                val result = OpenAICodexAuth.authorize(this) { authorizationUrl ->
+                    runOnUiThread {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authorizationUrl)))
+                    }
+                }
+                runOnUiThread {
+                    showMessage(
+                        "Conta ChatGPT conectada",
+                        "Conta: ${result.email}\nPermissão de uso do plano: concedida.\n\nA autorização foi validada e salva com proteção do Android Keystore. O mecanismo Codex ainda precisa do runtime Android para executar tarefas."
+                    )
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    showMessage(
+                        "Não foi possível conectar",
+                        error.message ?: "A autorização não foi concluída. Tente novamente."
+                    )
+                }
+            }
+        }
     }
 
     private fun checkRemoteNotices() {
