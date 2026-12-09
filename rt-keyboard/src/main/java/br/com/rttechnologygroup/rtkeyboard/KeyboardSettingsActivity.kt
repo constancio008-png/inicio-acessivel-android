@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Switch
 import android.widget.SeekBar
+import android.widget.ScrollView
 import android.widget.Toast
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -91,7 +92,7 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(heading("RT Connect — ChatGPT"))
         root.addView(info("A conexão oficial usa o fluxo open-source da OpenAI: registro dinâmico, navegador do sistema, PKCE e callback local 127.0.0.1. Não exige chave de API nem domínio próprio. A execução do Codex app-server no Android será validada separadamente."))
         root.addView(action("Configurar conexão OpenAI Codex") { showCodexAuthorizationSetup() })
-        setContentView(root)
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
     private fun showCodexAuthorizationSetup() {
