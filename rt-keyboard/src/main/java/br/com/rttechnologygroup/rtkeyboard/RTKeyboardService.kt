@@ -292,7 +292,9 @@ class RTKeyboardService : InputMethodService() {
         }
         try {
             val file = File(cacheDir, "rt-grok-dictation-${System.currentTimeMillis()}.m4a")
+            recordingFile = file
             val audioRecorder = MediaRecorder()
+            recorder = audioRecorder
             audioRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
             audioRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             audioRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -308,8 +310,6 @@ class RTKeyboardService : InputMethodService() {
             audioRecorder.setOutputFile(file.absolutePath)
             audioRecorder.prepare()
             audioRecorder.start()
-            recorder = audioRecorder
-            recordingFile = file
             isRecording = true
             toast("Ditado Grok iniciado. Fale agora e toque novamente para finalizar.")
             refresh()
