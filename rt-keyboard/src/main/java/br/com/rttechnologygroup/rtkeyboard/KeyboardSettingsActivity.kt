@@ -81,9 +81,10 @@ class KeyboardSettingsActivity : Activity() {
                 .showInputMethodPicker()
         })
         root.addView(action("Autorizar microfone para ditado") { requestMicrophone() })
-        root.addView(heading("Atualizações"))
-        root.addView(info("Consulte o manifesto oficial do RT Keyboard para verificar se existe uma versão mais recente."))
+        root.addView(heading("Atualizações e serviços remotos"))
+        root.addView(info("O RT Keyboard consulta manifestos oficiais hospedados no GitHub."))
         root.addView(action("Verificar atualizações") { checkUpdates() })
+        root.addView(action("Consultar avisos remotos") { checkRemoteNotices() })
         root.addView(heading("Recursos desta versão"))
         root.addView(info("• Teclado QWERTY, números e símbolos."))
         root.addView(info("• Acentos do português brasileiro e painel de emojis."))
@@ -100,6 +101,53 @@ class KeyboardSettingsActivity : Activity() {
             .setTitle("RT Connect — OpenAI Codex")
             .setMessage("O fluxo open-source oficial não exige Client ID prévio: inicia com dynamic_agent_client, callback local 127.0.0.1 e PKCE. Esta tela ainda não conclui o login; a implementação precisa validar state, nonce, assinatura JWKS, escopos e armazenar tokens no Android Keystore. Nenhuma senha ou chave de API será solicitada.")
             .setPositiveButton("Entendi", null).show()
+    }
+
+    private fun checkRemoteNotices() {
+        Toast.makeText(this, "Consultando avisos remotos…", Toast.LENGTH_SHORT).show()
+        io.execute {
+            try {
+                val connection = (URL(NOTICES_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val data = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val json = JSONObject(data)
+                if (json.optString("appId") != packageName) {
+                    throw IllegalStateException("Manifesto de avisos pertence a outro aplicativo.")
+                }
+                val notices = json.optJSONArray("notices")
+                var selected: JSONObject? = null
+                if (notices != null) {
+                    for (i in 0 until notices.length()) {
+                        val notice = notices.optJSONObject(i) ?: continue
+                        if (notice.optBoolean("active", false)) {
+                            selected = notice
+                            break
+                        }
+                    }
+                }
+                runOnUiThread {
+                    val notice = selected
+                    if (notice == null) {
+                        showMessage("Avisos remotos funcionando", "Conexão concluída. Não há avisos ativos no momento.")
+                    } else {
+                        showMessage(
+                            notice.optString("title", "Aviso remoto"),
+                            notice.optString("message", "O aviso remoto chegou ao RT Keyboard.")
+                        )
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    showMessage("Falha nos avisos remotos", "Não foi possível consultar o servidor de avisos. Verifique a conexão e tente novamente.")
+                }
+            }
+        }
     }
 
     private fun checkUpdates() {
@@ -189,5 +237,7 @@ class KeyboardSettingsActivity : Activity() {
     companion object {
         private const val MANIFEST_URL =
             "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/rt-keyboard-latest.json"
+        private const val NOTICES_URL =
+            "https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/rt-keyboard-notices.json"
     }
 }
