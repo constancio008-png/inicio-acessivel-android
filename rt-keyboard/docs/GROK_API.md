@@ -1,39 +1,41 @@
-# RT Keyboard — integração Grok da xAI
+# RT Keyboard — integração Groq Cloud
 
 ## Configuração no aplicativo
 
 1. Abra Configurações do RT Keyboard.
-2. Entre em **Grok — ditado inteligente**.
-3. Toque em **Obter chave de API na xAI** e entre no Console oficial.
-4. Crie uma chave na página API Keys e copie-a.
-5. Volte ao RT Keyboard, cole a chave no campo protegido e toque em **Testar conexão e ativar Grok**.
-6. A chave só é gravada depois que a chamada real à API retorna sucesso.
+2. Entre em **Groq Cloud — ditado inteligente**.
+3. Toque em **Obter chave de API na Groq Cloud**.
+4. Crie uma chave em https://console.groq.com/keys e copie-a.
+5. Volte ao RT Keyboard, cole a chave (prefixo `gsk_`) e toque em **Testar conexão e ativar Groq Cloud**.
+6. A chave só é gravada depois que a autenticação com a API for confirmada.
 
-Console: https://console.x.ai/team/default/api-keys
+Console/API Keys: https://console.groq.com/keys
 
-## Segurança e privacidade
+## API e ditado
+
+- URL base: `https://api.groq.com/openai/v1`.
+- Teste de conexão: `GET /models`, valida a chave e lista modelos disponíveis sem gerar uma resposta.
+- Ditado por voz: `POST /audio/transcriptions`.
+- Modelo de transcrição: `whisper-large-v3-turbo`.
+- Idioma enviado: `pt`; formato de resposta: `json`.
+- Áudio: arquivo M4A/AAC, enviado em multipart/form-data.
+
+O ditado é push-to-talk: toque para começar a gravar e toque novamente para finalizar e enviar a gravação para transcrição. O limite local é de 120 segundos. O áudio só é enviado depois da finalização explícita.
+
+## Segurança
 
 - A chave é cifrada com AES-GCM e uma chave não exportável do Android Keystore.
-- O aplicativo envia a chave somente no cabeçalho HTTPS Authorization para api.x.ai.
-- O teste de conexão usa Responses API com `store=false`.
-- O ditado só grava depois do toque explícito no botão de microfone.
-- Ao finalizar, o arquivo de áudio temporário é enviado à API de Speech-to-Text da xAI e removido localmente.
-- O usuário pode apagar a chave nas configurações.
-- O uso da API é cobrado conforme os preços e limites da conta xAI. O áudio é processado pelos serviços da xAI.
-
-## Endpoints utilizados
-
-- Teste de chave e disponibilidade do modelo: `POST https://api.x.ai/v1/responses`, modelo `grok-4.7`.
-- Ditado por voz em lote: `POST https://api.x.ai/v1/stt`, modelo `grok-voice-transcribe-2.0`, idioma `pt`, normalização de texto ativada.
-
-O ditado atual é push-to-talk: toque para começar a gravar e toque novamente para finalizar e enviar a gravação para transcrição. O limite local de gravação é de 120 segundos.
+- A chave é enviada somente no cabeçalho HTTPS Authorization para api.groq.com.
+- A chave anterior da xAI não é reutilizada. Cadastre uma nova chave Groq Cloud.
+- O arquivo temporário de áudio é apagado após a transcrição ou falha.
+- O uso da API está sujeito aos limites e preços da conta Groq Cloud.
 
 ## TalkBack
 
-As teclas do teclado substituem o rótulo padrão da ação de clique com descrições como **Inserir letra A**, **Inserir número 1** e **Apagar palavra anterior**. Isso personaliza o anúncio da ação naquele controle; não altera o gesto global de toque duplo nem as configurações gerais do TalkBack.
+As teclas substituem o rótulo padrão da ação de clique por descrições como **Inserir letra A**, **Inserir número 1** e **Apagar palavra anterior**. Isso personaliza o anúncio da ação naquele controle; não altera o gesto global de toque duplo nem as configurações gerais do TalkBack.
 
 ## Referências oficiais
 
-- API Responses: https://docs.x.ai/developers/rest-api-reference/inference/responses
-- Speech-to-Text: https://docs.x.ai/developers/rest-api-reference/inference/voice
-- Console e chaves: https://console.x.ai/team/default/api-keys
+- Quickstart e criação de chaves: https://console.groq.com/docs/quickstart
+- Referência da API: https://console.groq.com/docs/api-reference
+- Speech-to-Text: https://console.groq.com/docs/speech-to-text
