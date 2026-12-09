@@ -1,44 +1,39 @@
 # RT Connect — OpenAI Codex no Android
 
-## Estado da integração
+## Autorização sem domínio próprio
 
-A integração ainda não está pronta para autenticar usuários nem iniciar o Codex app-server. Este documento descreve a arquitetura correta para o aplicativo Android nativo; não representa uma conexão já funcional.
+O RT Keyboard usa o fluxo de cliente open-source da OpenAI. Esse fluxo não exige domínio público, callback HTTPS, client secret ou chave de API.
 
-## 1. Autorização no Android
+O aplicativo abre o navegador do sistema e recebe o retorno em um servidor HTTP temporário vinculado exclusivamente a `127.0.0.1` no próprio aparelho. A documentação oficial especifica o callback `http://127.0.0.1:1455/auth/callback`; o tráfego não sai do dispositivo. O app usa PKCE S256, state e nonce novos por tentativa.
 
-Para um aplicativo Android nativo, a documentação da OpenAI orienta abrir o fluxo no navegador do sistema, preferencialmente Chrome Custom Tabs, e usar um callback HTTPS associado ao aplicativo (Android App Link) ou um callback HTTPS em um backend próprio.
+## Fluxo implementado
 
-Não reutilizar automaticamente o fluxo de loopback de desktop como se fosse a configuração Android nativa. O app precisa de:
+1. Primeira autorização usa `client_id=dynamic_agent_client`, `agent_name_hint=RT Keyboard` e um `ext_agent_host_id` persistente por instalação.
+2. O app inicia o listener local em `127.0.0.1:1455) antes de abrir o navegador.
+3. Solicita `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`.
+4. Valida o state e troca o código usando o client ID emitido no callback e o PKCE verifier.
+5. Valida a assinatura do ID token usando as chaves JWKS da OpenAI, issuer, audience, expiração e nonce.
+6. Confirma que o escopo `chatgpt.tokens.use.direct` foi concedido.
+7. Armazena tokens e identidade criptografados com AES-GCM usando uma chave do Android Keystore.
 
-- Um OAuth public client registrado para o ambiente Android.
-- Um redirect HTTPS exato cadastrado nesse cliente.
-- Um domínio HTTPS controlado pela equipe e configurado como Android App Link, incluindo `.well-known/assetlinks.json`, ou um backend HTTPS para receber o callback.
-- PKCE S256, state e nonce novos em cada tentativa.
-- Validação do ID token (assinatura JWKS, issuer, audience, expiração e nonce).
-- Verificação dos escopos concedidos antes de permitir uso do plano ChatGPT.
-- Tokens protegidos pelo Android Keystore, renovação, revogação e desconexão.
+O usuário pode consultar o status da conta ou desconectar a sessão nas configurações do RT Connect. Nunca solicitamos senha, chave de API ou token manualmente.
 
-Escopos necessários para pedir uso do plano ChatGPT: `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`. O usuário precisa conceder explicitamente `chatgpt.tokens.use.direct`; uma autenticação de identidade sem esse escopo não permite inferência com o plano.
+## Limite atual: execução Codex
 
-## 2. Codex app-server
-
-A integração documentada com Codex app-server exige iniciar um processo filho local e comunicar-se com ele por stdin/stdout usando JSON-RPC delimitado por linhas. O processo recebe o access token por `ACCESS_TOKEN` e deve ser iniciado com o provider `openai_chatgpt_plan`, base URL `https://api.openai.com/v1`, wire API `responses` e autenticação OpenAI desativada no provider.
-
-No Android, isso exige um binário Codex compilado para a ABI do aparelho, empacotado e validado como processo filho, além de uma estratégia segura de execução e permissões. O projeto ainda não contém esse runtime Android. Não tentar iniciar um executável Linux desktop no Android nem afirmar que o app-server está funcionando apenas porque o OAuth foi autorizado.
-
-## 3. Próximas etapas obrigatórias
-
-1. Definir e registrar o public OAuth client Android e seu redirect HTTPS.
-2. Publicar e verificar o Android App Link ou disponibilizar o backend de callback.
-3. Implementar OAuth, validação OIDC, armazenamento seguro e renovação.
-4. Compilar/obter o runtime Codex para Android arm64-v8a e validar sua execução no Android 14.
-5. Implementar o cliente JSON-RPC, streaming de eventos, threads, interrupção e aprovações.
-6. Testar uma inferência real com o plano ChatGPT e tratar erros/limites documentados.
+A autorização da conta não significa que o runtime Codex esteja executando no Android. O app-server exige um processo local compatível com a ABI do aparelho e comunicação JSON-RPC por stdin/stdout. O repositório ainda precisa de um binário Codex Android arm64-v8a, empacotamento e testes no Android 14, além do cliente de eventos e aprovações. Até essa etapa, a interface deve informar que a conta está conectada, mas a execução Codex está em preparação.
 
 ## Documentação oficial
 
-- Android nativo: https://developers.openai.com/siwc/native-mobile
-- Fluxo de autorização OSS: https://developers.openai.com/siwc/token-sharing-open-source/sign-in
-- Sessões e renovação: https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions
+- Fluxo open-source, registro dinâmico, callback loopback, troca e validação de tokens: https://developers.openai.com/siwc/token-sharing-open-source/sign-in
+- Sessões e contas: https://developers.openai.com/siwc/token-sharing-open-source/accounts-and-sessions
 - Codex app-server: https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server
-- Limitações: https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
+- Limitações da prévia: https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
+- Guia geral de app móvel (fluxo de identidade com cliente OAuth registrado): https://developers.openai.com/siwc/native-mobile
+
+## Segurança
+
+- O listener só vincula `127.0.0.1`, nunca `0.0.0.0).
+- O listener é aberto apenas durante a autorização e fechado após o callback.
+- Cada tentativa gera state, nonce e PKCE verifier aleatórios.
+- Tokens não são escritos em logs nem enviados ao GitHub.
+- As credenciais locais são protegidas por chave AES do Android Keystore.
