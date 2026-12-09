@@ -3,9 +3,9 @@
   "appId": "br.com.rttechnologygroup.rtkeyboard",
   "versionCode": 8,
   "versionName": "1.2.0",
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-72/RT-Keyboard.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-72",
-  "sha256": "69f975e65219df22da821b5c4301344c7f053be36989e1ca639da7b4f67e9392",
-  "publishedAt": "2026-12-09T22:50:26Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/rt-keyboard-build-73/RT-Keyboard.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/rt-keyboard-build-73",
+  "sha256": "80051e2ec88e296a9a63811005cf3b1d653bee26235acc84d43e34a293f667e3",
+  "publishedAt": "2026-12-09T22:51:47Z",
   "changelog": "RT Keyboard v1.2.0: integração com a API Grok da xAI, configuração e teste da chave, ditado por voz transcrito pelo Grok e rótulos personalizados de ações para TalkBack. A API pode gerar cobrança conforme o uso."
 }
