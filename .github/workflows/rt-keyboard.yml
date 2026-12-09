@@ -123,9 +123,11 @@ jobs:
           tag_name: rt-keyboard-build-${{ github.run_number }}
           name: RT Keyboard v${{ env.VERSION }}
           body: |
-            Versão oficial do RT Keyboard.
+            RT Keyboard 0.4.0 — versão de testes.
+            Inclui consulta de avisos remotos e atualização do manifesto.
             APK assinado com a mesma chave permanente do Android Space para permitir atualização por cima da instalação anterior.
-          prerelease: false
+            A integração OpenAI Codex permanece em preparação; esta versão não oferece login ou execução Codex.
+          prerelease: true
           files: |
             release-rt/RT-Keyboard.apk
             release-rt/RT-Keyboard.apk.sha256
@@ -151,7 +153,7 @@ jobs:
               releaseNotesUrl: $release,
               sha256: $sha,
               publishedAt: $date,
-              changelog: "Atualização oficial do RT Keyboard. Consulte as notas da versão na página de lançamento."
+              changelog: "RT Keyboard 0.4.0 de testes: melhorias nos serviços remotos e consulta de avisos. A integração OpenAI Codex ainda está em preparação e não está disponível nesta versão."
             }' > /tmp/rt-keyboard-latest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
