@@ -91,7 +91,7 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Shift, apagar palavra, ditado e Enter inteligente."))
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
         root.addView(heading("RT Connect — ChatGPT"))
-        root.addView(info("A conexão oficial usa o fluxo open-source da OpenAI: registro dinâmico, navegador do sistema, PKCE e callback local 127.0.0.1. Não exige chave de API nem domínio próprio. A execução do Codex app-server no Android será validada separadamente."))
+        root.addView(info("A integração Codex está em preparação. No Android nativo, a autorização exige um OAuth public client e um callback HTTPS associado ao aplicativo ou a um backend. O runtime Codex também precisa ser compilado e validado para Android; esta versão ainda não conclui essas etapas."))
         root.addView(action("Configurar conexão OpenAI Codex") { showCodexAuthorizationSetup() })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
@@ -99,7 +99,7 @@ class KeyboardSettingsActivity : Activity() {
     private fun showCodexAuthorizationSetup() {
         AlertDialog.Builder(this)
             .setTitle("RT Connect — OpenAI Codex")
-            .setMessage("O fluxo open-source oficial não exige Client ID prévio: inicia com dynamic_agent_client, callback local 127.0.0.1 e PKCE. Esta tela ainda não conclui o login; a implementação precisa validar state, nonce, assinatura JWKS, escopos e armazenar tokens no Android Keystore. Nenhuma senha ou chave de API será solicitada.")
+            .setMessage("Esta versão ainda não está conectada ao OpenAI Codex. Para Android nativo, precisamos registrar um OAuth public client, configurar um callback HTTPS associado ao aplicativo ou a um backend, implementar PKCE e validar os tokens. Depois, também precisamos disponibilizar um runtime Codex compatível com Android. Não informe sua senha nem cole tokens ou chaves nesta tela.")
             .setPositiveButton("Entendi", null).show()
     }
 
