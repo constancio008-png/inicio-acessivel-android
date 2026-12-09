@@ -3,10 +3,10 @@
   "appId": "br.com.rttechnologygroup.rtkeyboard",
   "notices": [
     {
-      "id": "rt-keyboard-aviso-teste-20261209",
+      "id": "rt-keyboard-aviso-teste-2-20261209",
       "active": true,
-      "title": "📢 Aviso de teste — RT Keyboard 0.4.0",
-      "message": "Olá! Este é um aviso remoto de teste da RT Technology Group. 💙\n\nSe esta mensagem apareceu dentro do RT Keyboard, o aplicativo conseguiu consultar o manifesto remoto no GitHub, interpretar o aviso e exibir esta janela.\n\nEste comunicado é apenas um teste de comunicação. Não exige nenhuma ação e não altera suas configurações.\n\nRT Technology Group — Toque em Entendi para fechar este aviso."
+      "title": "📢 Segundo teste remoto — RT Keyboard 0.4.0",
+      "message": "Olá! Chegou o segundo aviso remoto de teste do RT Keyboard. 💙\n\nEstamos verificando se o aplicativo consegue buscar avisos no GitHub e apresentá-los corretamente. Se você está lendo esta mensagem dentro do RT Keyboard, a consulta remota e a exibição do aviso funcionaram neste aparelho.\n\nEste é somente um teste. Nenhuma configuração será alterada e nenhuma ação é necessária.\n\nRT Technology Group — Toque em Entendi para fechar."
     }
   ]
 }
