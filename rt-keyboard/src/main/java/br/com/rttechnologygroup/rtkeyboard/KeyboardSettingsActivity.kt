@@ -120,6 +120,7 @@ class KeyboardSettingsActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.x.ai/team/default/api-keys")))
         }
         openConsole.contentDescription = "Abrir o Console oficial da xAI para criar ou consultar uma chave de API"
+        ViewCompat.replaceAccessibilityAction(openConsole, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, openConsole.contentDescription, null)
         layout.addView(openConsole, LinearLayout.LayoutParams(-1, -2))
         val fieldLabel = TextView(this).apply {
             text = "2 — Sua chave de API"
@@ -145,13 +146,16 @@ class KeyboardSettingsActivity : Activity() {
         layout.addView(info("A chave fica cifrada no armazenamento do Android Keystore. Ela não aparece na tela depois de salva."))
         val test = action("3 — Testar conexão e ativar Grok") {}
         test.contentDescription = "Testar a chave com a API Grok e salvar com segurança se a conexão funcionar"
+        ViewCompat.replaceAccessibilityAction(test, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, test.contentDescription, null)
         layout.addView(test, LinearLayout.LayoutParams(-1, -2))
         val testSaved = action("Testar chave já salva") {}
         testSaved.contentDescription = "Testar a chave Grok que já está salva neste aparelho"
+        ViewCompat.replaceAccessibilityAction(testSaved, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, testSaved.contentDescription, null)
         testSaved.visibility = if (GrokApiClient.hasKey(this)) android.view.View.VISIBLE else android.view.View.GONE
         layout.addView(testSaved, LinearLayout.LayoutParams(-1, -2))
         val clear = action("Remover chave salva") {}
         clear.contentDescription = "Apagar a chave Grok salva e desativar o ditado Grok"
+        ViewCompat.replaceAccessibilityAction(clear, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, clear.contentDescription, null)
         clear.visibility = if (GrokApiClient.hasKey(this)) android.view.View.VISIBLE else android.view.View.GONE
         layout.addView(clear, LinearLayout.LayoutParams(-1, -2))
         val dialog = AlertDialog.Builder(this)
