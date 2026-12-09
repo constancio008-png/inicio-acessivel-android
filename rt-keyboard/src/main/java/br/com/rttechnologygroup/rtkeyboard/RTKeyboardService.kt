@@ -2,10 +2,9 @@ package br.com.rttechnologygroup.rtkeyboard
 
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
-import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
+import android.media.MediaRecorder
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
@@ -16,13 +15,19 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
+import java.io.File
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class RTKeyboardService : InputMethodService() {
     private enum class Mode { LETTERS, SYMBOLS, EMOJI }
     private var mode = Mode.LETTERS
     private var shifted = false
-    private var recognizer: SpeechRecognizer? = null
+    private var recorder: MediaRecorder? = null
+    private var recordingFile: File? = null
+    private var isRecording = false
+    private val network = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private data class Key(
         val label: String, val spoken: String, val weight: Float = 1f,
@@ -125,7 +130,7 @@ class RTKeyboardService : InputMethodService() {
         row(root, listOf(
             Key("?123", "Números e símbolos", 1.35f, { mode = Mode.SYMBOLS; refresh() }),
             Key(",", "Vírgula; toque longo para ponto e vírgula", .8f, { commit(",") }, { commit(";") }),
-            Key("🎙", "Ditado por voz", 1.1f, { dictate() }),
+            Key(if (isRecording) "■" else "🎙", if (isRecording) "Finalizar ditado Grok" else "Iniciar ditado Grok", 1.1f, { dictate() }),
             Key("Espaço", "Inserir espaço", 4f, { commit(" ") }),
             Key(".", "Ponto; toque longo para interrogação", .8f, { commit(".") }, { commit("?") }),
             Key("↵", "Enter ou enviar", 1.15f, { enter() })
@@ -242,37 +247,93 @@ class RTKeyboardService : InputMethodService() {
     private fun refresh() { setInputView(keyboard()) }
 
     private fun dictate() {
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            toast("Reconhecimento de voz indisponível neste aparelho.")
+        if (isRecording) {
+            finishGrokRecording()
+            return
+        }
+        if (!GrokApiClient.hasKey(this)) {
+            toast("Configure e teste sua chave Grok nas configurações antes de usar o ditado.")
+            startActivity(Intent(this, KeyboardSettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            toast("Abra as configurações e autorize o microfone.")
+            toast("Autorize o microfone nas configurações do RT Keyboard.")
+            startActivity(Intent(this, KeyboardSettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
-        recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this).also { speech ->
-            speech.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) { toast("Pode falar.") }
-                override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(rmsdB: Float) {}
-                override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {}
-                override fun onError(error: Int) { toast("Falha no ditado. Tente novamente.") }
-                override fun onResults(results: Bundle?) {
-                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull().orEmpty()
-                    if (text.isNotBlank()) currentInputConnection?.commitText(text, 1)
+        try {
+            val file = File(cacheDir, "rt-grok-dictation-${System.currentTimeMillis()}.m4a")
+            val audioRecorder = MediaRecorder()
+            audioRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            audioRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            audioRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            audioRecorder.setAudioSamplingRate(16000)
+            audioRecorder.setAudioChannels(1)
+            audioRecorder.setAudioEncodingBitRate(64000)
+            audioRecorder.setOutputFile(file.absolutePath)
+            audioRecorder.prepare()
+            audioRecorder.start()
+            recorder = audioRecorder
+            recordingFile = file
+            isRecording = true
+            toast("Ditado Grok iniciado. Fale agora e toque novamente para finalizar.")
+            refresh()
+        } catch (error: Exception) {
+            recorder?.release()
+            recorder = null
+            recordingFile?.delete()
+            recordingFile = null
+            isRecording = false
+            toast("Não foi possível iniciar o microfone. Verifique a permissão.")
+            refresh()
+        }
+    }
+
+    private fun finishGrokRecording() {
+        val audioFile = recordingFile
+        try {
+            recorder?.stop()
+        } catch (_: Exception) {
+            audioFile?.delete()
+            toast("Áudio muito curto. Toque no microfone e tente falar novamente.")
+            recorder?.release()
+            recorder = null
+            recordingFile = null
+            isRecording = false
+            refresh()
+            return
+        } finally {
+            recorder?.release()
+            recorder = null
+        }
+        recordingFile = null
+        isRecording = false
+        refresh()
+        if (audioFile == null || !audioFile.exists() || audioFile.length() < 1000L) {
+            audioFile?.delete()
+            toast("Não foi possível obter áudio suficiente para transcrever.")
+            return
+        }
+        toast("Enviando áudio para o Grok transcrever…")
+        network.execute {
+            try {
+                val transcript = GrokApiClient.transcribeAudio(this, audioFile)
+                mainHandler.post {
+                    currentInputConnection?.commitText(transcript, 1)
+                    RTSoundEngine.play(this, RTSoundEngine.Event.SUCCESS)
+                    toast("Ditado Grok inserido.")
                 }
-                override fun onPartialResults(partialResults: Bundle?) {}
-                override fun onEvent(eventType: Int, params: Bundle?) {}
-            })
-            speech.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            })
+            } catch (error: Exception) {
+                mainHandler.post {
+                    RTSoundEngine.play(this, RTSoundEngine.Event.ERROR)
+                    toast(error.message ?: "Falha na transcrição Grok.")
+                }
+            } finally {
+                audioFile.delete()
+            }
         }
     }
 
@@ -291,8 +352,12 @@ class RTKeyboardService : InputMethodService() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
-        recognizer?.destroy()
-        recognizer = null
+        try { recorder?.stop() } catch (_: Exception) {}
+        recorder?.release()
+        recorder = null
+        recordingFile?.delete()
+        recordingFile = null
+        network.shutdownNow()
         super.onDestroy()
     }
 }
