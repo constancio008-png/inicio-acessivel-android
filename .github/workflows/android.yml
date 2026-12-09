@@ -2,8 +2,12 @@ name: Publicar versão oficial - Android Space
 on:
   push:
     branches: [ main ]
-    paths-ignore:
-      - 'updates/latest.json'
+    paths:
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 permissions:
   contents: write
