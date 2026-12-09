@@ -23,7 +23,6 @@ import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Date
-import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -36,6 +35,7 @@ import javax.crypto.spec.GCMParameterSpec
 object OpenAICodexAuth {
     private const val PREFS = "rt_codex_secure"
     private const val KEY_ALIAS = "rt_codex_credentials_v1"
+    private const val HOST_KEY_ALIAS = "rt_codex_host_identity_v1"
     private const val REDIRECT_URI = "http://127.0.0.1:1455/auth/callback"
     private const val AUTH_ENDPOINT = "https://auth.openai.com/api/accounts/authorize"
     private const val TOKEN_ENDPOINT = "https://auth.openai.com/api/accounts/oauth/token"
@@ -46,9 +46,9 @@ object OpenAICodexAuth {
 
     fun authorize(context: Context, openBrowser: (String) -> Unit): Result {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val hostId = prefs.getString("host_id", null) ?: UUID.randomUUID().toString().also {
-            prefs.edit().putString("host_id", it).apply()
-        }
+        val hostId = getOrCreateHostId(prefs)
+        val previous = readEncrypted(context)
+        val previousClientId = previous?.optString("client_id").orEmpty().takeIf { it.isNotBlank() }
         val verifier = randomUrlSafe(32)
         val challenge = Base64.encodeToString(
             MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
@@ -60,10 +60,20 @@ object OpenAICodexAuth {
         val server = ServerSocket(1455, 1, InetAddress.getByName("127.0.0.1"))
         server.soTimeout = 180_000
         try {
-            val authUri = android.net.Uri.parse(AUTH_ENDPOINT).buildUpon()
-                .appendQueryParameter("client_id", "dynamic_agent_client")
-                .appendQueryParameter("agent_name_hint", "RT Keyboard")
+            val authBuilder = android.net.Uri.parse(AUTH_ENDPOINT).buildUpon()
+                .appendQueryParameter("client_id", previousClientId ?: "dynamic_agent_client")
                 .appendQueryParameter("ext_agent_host_id", hostId)
+            if (previousClientId == null) {
+                authBuilder.appendQueryParameter("agent_name_hint", "RT Keyboard")
+            } else {
+                previous?.optString("id_token")?.takeIf { it.isNotBlank() }?.let {
+                    authBuilder.appendQueryParameter("id_token_hint", it)
+                }
+                previous?.optString("email")?.takeIf { it.isNotBlank() }?.let {
+                    authBuilder.appendQueryParameter("login_hint", it)
+                }
+            }
+            val authUri = authBuilder
                 .appendQueryParameter("response_type", "code")
                 .appendQueryParameter("redirect_uri", REDIRECT_URI)
                 .appendQueryParameter("scope", SCOPES)
@@ -88,8 +98,12 @@ object OpenAICodexAuth {
             }
             val code = callback.getQueryParameter("code")
                 ?: throw IllegalStateException("A resposta de autorização não trouxe o código.")
-            val clientId = callback.getQueryParameter("client_id")
+            val returnedClientId = callback.getQueryParameter("client_id")
+            val clientId = previousClientId ?: returnedClientId
                 ?: throw IllegalStateException("A OpenAI não retornou o identificador do cliente registrado.")
+            if (previousClientId != null && returnedClientId != null && returnedClientId != previousClientId) {
+                throw IllegalStateException("A OpenAI retornou um identificador de cliente diferente do cadastro selecionado.")
+            }
 
             val tokens = exchangeCode(clientId, code, verifier)
             val grantedScopes = tokens.optString("scope")
@@ -262,6 +276,52 @@ object OpenAICodexAuth {
             .setRandomizedEncryptionRequired(true).build())
         return generator.generateKey()
     }
+
+
+    /**
+     * Create a stable host identifier from an Android Keystore P-256 public key.
+     * RFC 7638 canonical EC JWK thumbprint, encoded as the RFC 9278 URI form.
+     */
+    private fun getOrCreateHostId(prefs: android.content.SharedPreferences): String {
+        prefs.getString("host_id", null)?.takeIf {
+            it.startsWith("urn:ietf:params:oauth:jwk-thumbprint:sha-256:")
+        }?.let { return it }
+
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (!store.containsAlias(HOST_KEY_ALIAS)) {
+            val generator = java.security.KeyPairGenerator.getInstance("EC", "AndroidKeyStore")
+            generator.initialize(
+                KeyGenParameterSpec.Builder(
+                    HOST_KEY_ALIAS,
+                    KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
+                )
+                    .setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
+                    .setDigests(KeyProperties.DIGEST_SHA256)
+                    .build()
+            )
+            generator.generateKeyPair()
+        }
+        val publicKey = store.getCertificate(HOST_KEY_ALIAS).publicKey as java.security.interfaces.ECPublicKey
+        val x = base64Url(fixedUnsigned(publicKey.w.affineX, 32))
+        val y = base64Url(fixedUnsigned(publicKey.w.affineY, 32))
+        val canonicalJwk = """{"crv":"P-256","kty":"EC","x":"$x","y":"$y"}"""
+        val thumbprint = base64Url(
+            MessageDigest.getInstance("SHA-256").digest(canonicalJwk.toByteArray(Charsets.UTF_8))
+        )
+        val hostId = "urn:ietf:params:oauth:jwk-thumbprint:sha-256:$thumbprint"
+        prefs.edit().putString("host_id", hostId).apply()
+        return hostId
+    }
+
+    private fun fixedUnsigned(value: java.math.BigInteger, size: Int): ByteArray {
+        val raw = value.toByteArray()
+        val unsigned = if (raw.size == size + 1 && raw[0] == 0.toByte()) raw.copyOfRange(1, raw.size) else raw
+        require(unsigned.size <= size) { "Coordenada EC inválida para o identificador do host." }
+        return ByteArray(size - unsigned.size) + unsigned
+    }
+
+    private fun base64Url(bytes: ByteArray): String =
+        Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 
     private fun randomUrlSafe(size: Int): String {
         val bytes = ByteArray(size)
