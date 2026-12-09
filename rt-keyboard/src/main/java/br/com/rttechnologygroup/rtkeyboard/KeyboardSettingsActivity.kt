@@ -13,6 +13,8 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Switch
+import android.widget.SeekBar
 import android.widget.Toast
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -37,6 +39,38 @@ class KeyboardSettingsActivity : Activity() {
             contentDescription = "RT Keyboard, teclado acessível da RT Technology Group"
         })
         root.addView(info("Um espaço completo de escrita, pensado desde o início para pessoas cegas e com baixa visão."))
+        root.addView(heading("Personalização e acessibilidade"))
+        val prefs = getSharedPreferences("rt_keyboard_settings", MODE_PRIVATE)
+        root.addView(Switch(this).apply {
+            text = "Sons próprios do RT Keyboard"
+            isChecked = prefs.getBoolean("sounds_enabled", true)
+            setTextColor(0xFFE2EAF4.toInt())
+            contentDescription = "Ativar ou desativar os sons próprios do RT Keyboard"
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("sounds_enabled", checked).apply() }
+        })
+        root.addView(Switch(this).apply {
+            text = "Vibração nas teclas"
+            isChecked = prefs.getBoolean("vibration_enabled", true)
+            setTextColor(0xFFE2EAF4.toInt())
+            contentDescription = "Ativar ou desativar a vibração das teclas"
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("vibration_enabled", checked).apply() }
+        })
+        root.addView(info("Volume dos sons"))
+        root.addView(SeekBar(this).apply {
+            max = 100
+            progress = prefs.getInt("sound_volume", 65)
+            contentDescription = "Volume dos sons próprios, de zero a cem por cento"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, user: Boolean) {
+                    if (user) prefs.edit().putInt("sound_volume", value).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        })
+        root.addView(action("Testar identidade sonora") {
+            RTSoundEngine.play(this, RTSoundEngine.Event.SUCCESS)
+        })
         root.addView(heading("Primeiros passos"))
         root.addView(action("Ativar RT Keyboard") {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -55,8 +89,16 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Shift, apagar palavra, ditado e Enter inteligente."))
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
         root.addView(heading("RT Connect — ChatGPT"))
-        root.addView(info("A conexão oficial com a conta ChatGPT está em desenvolvimento. A meta é permitir autorização pelo navegador e uso do plano elegível, sem pedir uma chave de API."))
+        root.addView(info("A conexão segura com OpenAI/Codex está sendo preparada. O aplicativo não solicitará senha nem armazenará chave secreta de API. A autorização depende do registro oficial do cliente OAuth e do endereço HTTPS de retorno."))
+        root.addView(action("Configurar conexão OpenAI Codex") { showCodexAuthorizationSetup() })
         setContentView(root)
+    }
+
+    private fun showCodexAuthorizationSetup() {
+        AlertDialog.Builder(this)
+            .setTitle("RT Connect — OpenAI Codex")
+            .setMessage("O fluxo OAuth com PKCE será ativado após o registro do cliente OAuth Android e do App Link HTTPS verificado da RT Technology Group. Não é seguro inventar um Client ID ou simular uma autorização. Nenhuma senha ou chave de API será solicitada.")
+            .setPositiveButton("Entendi", null).show()
     }
 
     private fun checkUpdates() {
