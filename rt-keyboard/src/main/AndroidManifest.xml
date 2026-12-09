@@ -20,6 +20,20 @@
                 <data android:scheme="rtkeyboard" android:host="oauth" android:path="/return" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".RTTTSSettingsActivity"
+            android:exported="true"
+            android:label="RT TTS" />
+        <service
+            android:name=".RTTTSService"
+            android:label="RT TTS"
+            android:permission="android.permission.BIND_TEXT_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+            </intent-filter>
+            <meta-data android:name="android.speech.tts" android:resource="@xml/rt_tts_engine" />
+        </service>
         <service
             android:name=".RTKeyboardService"
             android:label="RT Keyboard"
