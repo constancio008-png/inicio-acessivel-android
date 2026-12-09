@@ -15,6 +15,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
 import java.util.Locale
 
 class RTKeyboardService : InputMethodService() {
@@ -57,6 +58,7 @@ class RTKeyboardService : InputMethodService() {
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER_VERTICAL
             contentDescription = text
+            ViewCompat.setAccessibilityHeading(this, true)
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
         header.addView(key("🙂", "Abrir painel de emojis", action = {
             mode = if (mode == Mode.EMOJI) Mode.LETTERS else Mode.EMOJI
