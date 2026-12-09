@@ -99,6 +99,10 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Acentos do português brasileiro e painel de emojis."))
         root.addView(info("• Shift, apagar palavra, ditado e Enter inteligente."))
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
+        root.addView(heading("RT TTS — mecanismo de voz"))
+        root.addView(info("Mecanismo de síntese de fala com vozes Grok, controles expressivos e interpretação contextual opcional."))
+        root.addView(action("Abrir configurações do RT TTS") { startActivity(Intent(this, RTTTSSettingsActivity::class.java)) })
+        root.addView(action("Selecionar RT TTS no Android") { startActivity(Intent(android.speech.tts.TextToSpeech.Engine.ACTION_TTS_SETTINGS)) })
         root.addView(heading("Groq — ditado inteligente"))
         root.addView(info(if (GroqApiClient.hasKey(this)) {
             "Chave Groq configurada e protegida neste aparelho. O ditado por voz pode usar o reconhecimento de fala da Groq Cloud."
