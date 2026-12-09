@@ -32,7 +32,8 @@ class RTKeyboardService : InputMethodService() {
 
     private data class Key(
         val label: String, val spoken: String, val weight: Float = 1f,
-        val run: () -> Unit, val longRun: (() -> Unit)? = null
+        val run: () -> Unit, val longRun: (() -> Unit)? = null,
+        val longLabel: String? = null
     )
 
     override fun onCreateInputView(): View = keyboard()
@@ -144,7 +145,7 @@ class RTKeyboardService : InputMethodService() {
         }
         row(root, listOf(
             Key("ABC", "Voltar às letras", 1.3f, { mode = Mode.LETTERS; refresh() }),
-            Key("⌫", "Apagar caractere", 1f, { deleteChar() }, { deleteWord() }),
+            Key("⌫", "Apagar caractere", 1f, { deleteChar() }, { deleteWord() }, "Apagar palavra anterior"),
             Key(",", "Vírgula", .8f, { commit(",") }),
             Key("Espaço", "Inserir espaço", 3f, { commit(" ") }),
             Key(".", "Ponto", .8f, { commit(".") }),
@@ -183,7 +184,7 @@ class RTKeyboardService : InputMethodService() {
             gravity = Gravity.CENTER
         }
         keys.forEach { spec ->
-            val button = key(spec.label, spec.spoken, spec.run, spec.longRun)
+            val button = key(spec.label, spec.spoken, spec.run, spec.longRun, spec.longLabel)
             line.addView(button, LinearLayout.LayoutParams(0, dp(adjustedHeight), spec.weight).apply {
                 setMargins(dp(2), dp(2), dp(2), dp(2))
             })
@@ -191,7 +192,7 @@ class RTKeyboardService : InputMethodService() {
         root.addView(line, LinearLayout.LayoutParams(-1, dp(adjustedHeight + 5)))
     }
 
-    private fun key(label: String, spoken: String, action: () -> Unit, long: (() -> Unit)? = null) =
+    private fun key(label: String, spoken: String, action: () -> Unit, long: (() -> Unit)? = null, longLabel: String? = null) =
         Button(this).apply {
             text = label
             textSize = if (label == "Espaço") 13f else if (label.length > 2) 14f else 19f
@@ -210,12 +211,13 @@ class RTKeyboardService : InputMethodService() {
                 null
             )
             if (long != null) {
-                val longLabel = spoken.substringAfter("toque longo para", "").trim()
-                    .takeIf { it.isNotBlank() } ?: "Ação alternativa para $spoken"
+                val announcedLongAction = longLabel
+                    ?: spoken.substringAfter("toque longo para", "").trim()
+                        .takeIf { it.isNotBlank() } ?: "Ação alternativa para $spoken"
                 ViewCompat.replaceAccessibilityAction(
                     this,
                     AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
-                    longLabel,
+                    announcedLongAction,
                     null
                 )
             }
@@ -290,6 +292,12 @@ class RTKeyboardService : InputMethodService() {
             audioRecorder.setAudioSamplingRate(16000)
             audioRecorder.setAudioChannels(1)
             audioRecorder.setAudioEncodingBitRate(64000)
+            audioRecorder.setMaxDuration(120000)
+            audioRecorder.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
+                    mainHandler.post { if (isRecording) finishGrokRecording() }
+                }
+            }
             audioRecorder.setOutputFile(file.absolutePath)
             audioRecorder.prepare()
             audioRecorder.start()
