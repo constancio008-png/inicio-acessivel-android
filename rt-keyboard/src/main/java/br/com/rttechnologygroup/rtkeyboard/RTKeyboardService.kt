@@ -175,12 +175,23 @@ class RTKeyboardService : InputMethodService() {
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF26364A.toInt()))
             setOnClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                RTSoundEngine.play(this, RTSoundEngine.Event.KEY)
+                val prefs = getSharedPreferences("rt_keyboard_settings", MODE_PRIVATE)
+                if (prefs.getBoolean("vibration_enabled", true)) {
+                    it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                }
+                val sound = when (label) {
+                    "Espaço" -> RTSoundEngine.Event.SPACE
+                    "⌫" -> RTSoundEngine.Event.DELETE
+                    else -> RTSoundEngine.Event.KEY
+                }
+                RTSoundEngine.play(this, sound)
                 action()
             }
             if (long != null) setOnLongClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                val prefs = getSharedPreferences("rt_keyboard_settings", MODE_PRIVATE)
+                if (prefs.getBoolean("vibration_enabled", true)) {
+                    it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                }
                 RTSoundEngine.play(this, RTSoundEngine.Event.LONG)
                 long()
                 true
