@@ -59,11 +59,11 @@ class RTKeyboardService : InputMethodService() {
             gravity = Gravity.CENTER_VERTICAL
             contentDescription = text
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        header.addView(key("🙂", "Abrir painel de emojis") {
+        header.addView(key("🙂", "Abrir painel de emojis", action = {
             mode = if (mode == Mode.EMOJI) Mode.LETTERS else Mode.EMOJI
             refresh()
         }, LinearLayout.LayoutParams(dp(52), dp(44)))
-        header.addView(key("⚙", "Configurações do RT Keyboard") {
+        header.addView(key("⚙", "Configurações do RT Keyboard", action = {
             startActivity(Intent(this, KeyboardSettingsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }, LinearLayout.LayoutParams(dp(52), dp(44)))
