@@ -23,7 +23,7 @@ class RTTTSService : TextToSpeechService() {
             val shortControl = original.length <= 100 || Regex("(?i).*(botão|toque duas vezes|campo de edição|caixa de seleção|aba|menu).*").matches(original)
             val enabled = prefs.getBoolean("context_ai", false)
             val mode = prefs.getString("reading_mode", "auto") ?: "auto"
-            val prepared = if (enabled && !shortControl && original.length >= 180) GrokTtsClient.addContext(this, original, mode) else original
+            val prepared = if (enabled && !shortControl) GrokTtsClient.addContext(this, original, mode) else original
             val voice = prefs.getString("voice", "eve") ?: "eve"
             val speed = (prefs.getInt("speed", 100) / 100f).coerceIn(0.7f, 1.5f)
             val audio = GrokTtsClient.synthesize(this, prepared, voice, speed)
