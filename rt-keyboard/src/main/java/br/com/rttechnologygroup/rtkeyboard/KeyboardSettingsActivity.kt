@@ -418,7 +418,8 @@ class KeyboardSettingsActivity : Activity() {
 
             val candidates = listOfNotNull(manifestCandidate, githubCandidate)
             val newest = candidates.maxWithOrNull { left, right ->
-                compareVersions(left.versionName, right.versionName)
+                val byName = compareVersions(left.versionName, right.versionName)
+                if (byName != 0) byName else left.versionCode.compareTo(right.versionCode)
             }
 
             runOnUiThread {
