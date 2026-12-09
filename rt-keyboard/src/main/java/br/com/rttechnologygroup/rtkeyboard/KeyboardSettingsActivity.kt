@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
+import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Switch
@@ -18,6 +20,7 @@ import android.widget.SeekBar
 import android.widget.ScrollView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -95,12 +98,120 @@ class KeyboardSettingsActivity : Activity() {
         root.addView(info("• Acentos do português brasileiro e painel de emojis."))
         root.addView(info("• Shift, apagar palavra, ditado e Enter inteligente."))
         root.addView(info("• Feedback tátil e sonoro nas teclas."))
-        root.addView(heading("RT Connect — sua conta ChatGPT"))
-        root.addView(info(OpenAICodexAuth.status(this)?.let { "Conexão salva e protegida neste aparelho.\\n$it" }
-            ?: "Conecte sua conta ChatGPT com segurança. O navegador retorna automaticamente para o RT Keyboard quando a autorização termina."))
-        root.addView(action("Gerenciar conexão ChatGPT") { showCodexAuthorizationSetup() })
-        root.addView(info("A autorização da conta está implementada. O mecanismo Codex para executar tarefas ainda depende da integração do runtime Android; conectar a conta, por si só, não significa que esse runtime já esteja disponível."))
+        root.addView(heading("Grok — ditado inteligente"))
+        root.addView(info(if (GrokApiClient.hasKey(this)) {
+            "Chave Grok configurada e protegida neste aparelho. O ditado por voz pode usar o reconhecimento de fala da xAI."
+        } else {
+            "Configure sua chave de API da xAI para ativar o reconhecimento de fala Grok no ditado do teclado."
+        }))
+        root.addView(action("Configurar Grok e chave de API") { showGrokSettings() })
+        root.addView(info("A API é cobrada conforme o uso. O áudio do ditado será enviado à xAI para transcrição quando você acionar o microfone."))
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    private fun showGrokSettings() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), dp(8))
+        }
+        val intro = info("1. Obtenha sua chave no Console oficial da xAI.\\n2. Cole a chave no campo protegido abaixo.\\n3. Teste a conexão. Se funcionar, a chave será salva e o ditado Grok ficará disponível.")
+        layout.addView(intro)
+        val openConsole = action("1 — Obter chave de API na xAI") {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.x.ai/team/default/api-keys")))
+        }
+        openConsole.contentDescription = "Abrir o Console oficial da xAI para criar ou consultar uma chave de API"
+        layout.addView(openConsole, LinearLayout.LayoutParams(-1, -2))
+        val fieldLabel = TextView(this).apply {
+            text = "2 — Sua chave de API"
+            textSize = 16f
+            setTextColor(0xFFE2EAF4.toInt())
+            setPadding(0, dp(16), 0, dp(6))
+        }
+        val keyInput = EditText(this).apply {
+            id = ViewCompat.generateViewId()
+            hint = if (GrokApiClient.hasKey(this@KeyboardSettingsActivity)) {
+                "Já existe uma chave salva. Cole outra para substituir."
+            } else "Cole aqui sua chave xAI (xai-...)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            singleLine = true
+            textSize = 16f
+            contentDescription = "Campo protegido para inserir ou substituir sua chave de API Grok"
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9BAFC4.toInt())
+        }
+        fieldLabel.labelFor = keyInput.id
+        layout.addView(fieldLabel)
+        layout.addView(keyInput, LinearLayout.LayoutParams(-1, -2))
+        layout.addView(info("A chave fica cifrada no armazenamento do Android Keystore. Ela não aparece na tela depois de salva."))
+        val test = action("3 — Testar conexão e ativar Grok") {}
+        test.contentDescription = "Testar a chave com a API Grok e salvar com segurança se a conexão funcionar"
+        layout.addView(test, LinearLayout.LayoutParams(-1, -2))
+        val testSaved = action("Testar chave já salva") {}
+        testSaved.contentDescription = "Testar a chave Grok que já está salva neste aparelho"
+        testSaved.visibility = if (GrokApiClient.hasKey(this)) android.view.View.VISIBLE else android.view.View.GONE
+        layout.addView(testSaved, LinearLayout.LayoutParams(-1, -2))
+        val clear = action("Remover chave salva") {}
+        clear.contentDescription = "Apagar a chave Grok salva e desativar o ditado Grok"
+        clear.visibility = if (GrokApiClient.hasKey(this)) android.view.View.VISIBLE else android.view.View.GONE
+        layout.addView(clear, LinearLayout.LayoutParams(-1, -2))
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Conectar RT Keyboard ao Grok")
+            .setView(layout)
+            .setNegativeButton("Fechar", null)
+            .create()
+        test.setOnClickListener {
+            val candidate = keyInput.text?.toString()?.trim().orEmpty()
+            if (candidate.isBlank()) {
+                keyInput.error = "Cole sua chave de API ou use a opção de testar a chave salva."
+                keyInput.requestFocus()
+                return@setOnClickListener
+            }
+            test.isEnabled = false
+            test.text = "Testando conexão…"
+            io.execute {
+                try {
+                    val result = GrokApiClient.testConnection(candidate)
+                    GrokApiClient.saveKey(this, candidate)
+                    runOnUiThread {
+                        dialog.dismiss()
+                        showMessage("Grok conectado!", "$result\\n\\nA chave foi salva com proteção do Android Keystore. O ditado por voz agora pode usar a transcrição da xAI.")
+                        recreate()
+                    }
+                } catch (error: Exception) {
+                    runOnUiThread {
+                        test.isEnabled = true
+                        test.text = "3 — Testar conexão e ativar Grok"
+                        showMessage("Não foi possível conectar", error.message ?: "Confira a chave e tente novamente.")
+                    }
+                }
+            }
+        }
+        testSaved.setOnClickListener {
+            testSaved.isEnabled = false
+            testSaved.text = "Testando chave salva…"
+            io.execute {
+                try {
+                    val result = GrokApiClient.testSavedConnection(this)
+                    runOnUiThread {
+                        dialog.dismiss()
+                        showMessage("Grok conectado!", "$result\\n\\nO ditado por voz está autorizado a usar a chave salva.")
+                    }
+                } catch (error: Exception) {
+                    runOnUiThread {
+                        testSaved.isEnabled = true
+                        testSaved.text = "Testar chave já salva"
+                        showMessage("Falha no teste", error.message ?: "Não foi possível validar a chave salva.")
+                    }
+                }
+            }
+        }
+        clear.setOnClickListener {
+            GrokApiClient.clearKey(this)
+            dialog.dismiss()
+            showMessage("Chave removida", "A chave foi apagada do armazenamento protegido. O ditado Grok está desativado.")
+            recreate()
+        }
+        dialog.show()
     }
 
     private fun showCodexAuthorizationSetup() {
@@ -312,6 +423,12 @@ class KeyboardSettingsActivity : Activity() {
         textSize = 16f
         isAllCaps = false
         contentDescription = label
+        ViewCompat.replaceAccessibilityAction(
+            this,
+            AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+            label,
+            null
+        )
         setOnClickListener { run() }
     }
 
