@@ -3,10 +3,10 @@
   "appId": "br.com.rttechnologygroup.rtkeyboard",
   "notices": [
     {
-      "id": "rt-keyboard-120-code8-grok-20261209",
+      "id": "rt-keyboard-121-code9-groqcloud-20261209",
       "active": true,
-      "title": "🚀 RT Keyboard 1.2.0 — chegou o Grok!",
-      "message": "Olá! O RT Keyboard está dando um passo novo. 💙\n\nAgora você pode configurar sua chave de API da xAI, abrir o Console oficial para obter uma chave e testar a conexão dentro do próprio teclado.\n\nCom a conexão ativa, o botão de microfone usa o reconhecimento de fala Grok para transcrever seu ditado em português. O áudio só é enviado quando você inicia e finaliza o ditado. O uso da API pode gerar cobrança.\n\nTambém melhoramos as descrições das ações para o TalkBack dizer com mais clareza o que cada tecla faz.\n\nRT Technology Group — obrigado por testar com a gente!"
+      "title": "🛠️ RT Keyboard 1.2.1 — correção Groq Cloud",
+      "message": "Olá! Uma pequena correção importante chegou. 💙\\n\\nO RT Keyboard agora usa a Groq Cloud, com a página correta para criar chaves em console.groq.com/keys e os endereços oficiais da API Groq.\\n\\nPor segurança, a chave antiga da xAI não é reutilizada. Abra Configurações, entre em Groq Cloud e cadastre sua nova chave (gsk_...).\\n\\nEsta atualização mantém o restante do teclado como estava. Obrigado por avisar e ajudar a melhorar o RT Keyboard!\\n\\nRT Technology Group"
     }
   ]
 }
