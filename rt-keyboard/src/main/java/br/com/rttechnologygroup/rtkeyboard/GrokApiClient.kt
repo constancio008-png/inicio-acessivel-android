@@ -24,8 +24,8 @@ object GrokApiClient {
     fun hasKey(context: Context): Boolean = !readKey(context).isNullOrBlank()
 
     fun saveKey(context: Context, apiKey: String) {
-        require(apiKey.startsWith("xai-") && apiKey.length >= 20) {
-            "A chave não parece ser uma chave de API xAI válida."
+        require(apiKey.length >= 20) {
+            "A chave informada está muito curta. Confira se você copiou a chave completa do Console xAI."
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getSecretKey())
