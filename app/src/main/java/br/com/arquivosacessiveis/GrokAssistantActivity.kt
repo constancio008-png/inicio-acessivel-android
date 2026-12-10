@@ -1,17 +1,23 @@
 package br.com.arquivosacessiveis
 
 import android.app.Activity
-import android.os.Bundle
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
+import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import android.text.InputType
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -32,125 +38,221 @@ class GrokAssistantActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var keyInput: EditText
     private lateinit var status: TextView
+    private lateinit var modelSpinner: Spinner
+    private lateinit var modelStatus: TextView
+    private val models = mutableListOf("grok-4.7")
     private var history = JSONArray()
+    private var loadingModels = false
+    private var requestRunning = false
     private val prefs by lazy { getSharedPreferences("android_space_grok", MODE_PRIVATE) }
+    private val bg = Color.rgb(244, 247, 242)
+    private val green = Color.rgb(9, 54, 40)
+    private val green2 = Color.rgb(21, 91, 65)
+    private val gold = Color.rgb(179, 128, 39)
+    private val ink = Color.rgb(28, 48, 39)
+    private val muted = Color.rgb(91, 108, 96)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 48, 37)
-        window.navigationBarColor = Color.rgb(8, 48, 37)
+        window.statusBarColor = green
+        window.navigationBarColor = green
         buildScreen()
+        if (readApiKey().isNotBlank()) loadModels()
     }
 
     private fun buildScreen() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(16), dp(18), dp(18))
-            setBackgroundColor(Color.rgb(246, 247, 239))
+            setBackgroundColor(bg)
         }
-        root.addView(TextView(this).apply {
-            text = "✦ ASSISTENTE GROK"
-            textSize = 13f
-            setTextColor(Color.rgb(151, 108, 30))
-            setTypeface(null, Typeface.BOLD)
-            contentDescription = "Assistente Grok do Android Space"
-        })
-        root.addView(TextView(this).apply {
-            text = "Sua inteligência, no seu espaço."
-            textSize = 25f
-            setTextColor(Color.rgb(8, 48, 37))
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, dp(7), 0, dp(5))
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
-        })
-        root.addView(TextView(this).apply {
-            text = "Adicione sua chave Grok Cloud uma única vez. Ela fica protegida no armazenamento seguro do Android."
-            textSize = 14f
-            setTextColor(Color.rgb(75, 91, 79))
-            setPadding(0, 0, 0, dp(12))
-        })
-        keyInput = EditText(this).apply {
-            hint = "Chave de API Grok (xai-...)"
-            contentDescription = "Campo para inserir a chave de API do Grok Cloud"
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            isSingleLine = true
-            textSize = 16f
-        }
-        root.addView(keyInput, LinearLayout.LayoutParams(-1, ViewGroupLayout.WRAP_CONTENT))
-        val keyButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        keyButtons.addView(actionButton("Salvar chave", "Protege e salva sua chave neste aparelho") { saveKey() }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        keyButtons.addView(actionButton("Testar conexão", "Envia uma solicitação curta para verificar a chave") { testConnection() }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        root.addView(keyButtons)
-        status = TextView(this).apply {
-            text = if (readApiKey().isBlank()) "Configure sua chave para começar." else "Chave protegida neste aparelho."
-            textSize = 14f
-            setTextColor(Color.rgb(25, 86, 58))
-            setPadding(dp(2), dp(8), dp(2), dp(8))
-            contentDescription = text.toString()
-        }
-        root.addView(status)
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            contentDescription = "Conversa com o assistente Grok. Role para ler as mensagens."
+            contentDescription = "Tela do Assistente Grok. Deslize para navegar pelas configurações e pela conversa."
+        }
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(15), dp(18), dp(18))
+        }
+        page.addView(text("ANDROID SPACE  /  INTELIGÊNCIA", 12, gold, true).apply {
+            contentDescription = "Android Space. Área de inteligência artificial."
+        })
+        page.addView(text("Grok Assistente", 29, green, true).apply {
+            setPadding(0, dp(5), 0, dp(3))
+            heading(this)
+        })
+        page.addView(text("Seu companheiro de ideias, respostas e descobertas.", 15, muted).apply {
+            setPadding(0, 0, 0, dp(15))
+        })
+
+        val intro = card()
+        intro.addView(text("CONEXÃO SEGURA", 12, gold, true))
+        intro.addView(text("Sua chave fica no seu aparelho", 19, green, true).apply { setPadding(0, dp(4), 0, dp(5)) })
+        intro.addView(text("O Android Space protege sua chave com o Android Keystore. Ela não é gravada no código do aplicativo nem enviada ao nosso repositório.", 14, muted))
+        page.addView(intro, marginBottom(12))
+
+        val keyCard = card()
+        keyCard.addView(text("Sua chave Grok Cloud", 18, green, true))
+        keyInput = EditText(this).apply {
+            hint = "Cole sua chave de API (xai-...)"
+            contentDescription = "Campo protegido para inserir ou substituir sua chave de API Grok"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine = true
+            textSize = 16f
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        keyCard.addView(keyInput, marginBottom(8))
+        keyCard.addView(actionButton("Obter chave Grok", "Abrir o console oficial da xAI para criar uma chave de API") {
+            openUrl("https://console.x.ai/")
+        }, marginBottom(7))
+        keyCard.addView(actionButton("Salvar e proteger chave", "Criptografar e guardar a chave neste aparelho") { saveKey() }, marginBottom(7))
+        keyCard.addView(actionButton("Testar conexão", "Verificar se a chave consegue acessar a API Grok") { testConnection() }, marginBottom(7))
+        keyCard.addView(actionButton("Apagar chave salva", "Excluir a chave protegida deste aparelho") {
+            prefs.edit().remove("encrypted_api_key").apply()
+            keyInput.text.clear()
+            status.text = "Nenhuma chave configurada."
+            announce("A chave salva foi apagada deste aparelho.")
+        })
+        status = text(if (readApiKey().isBlank()) "Configuração pendente. Adicione sua chave para começar." else "Chave protegida neste aparelho.", 14, green2, true)
+        status.setPadding(0, dp(10), 0, 0)
+        status.contentDescription = status.text.toString()
+        keyCard.addView(status)
+        page.addView(keyCard, marginBottom(12))
+
+        val modelCard = card()
+        modelCard.addView(text("Escolha seu modelo", 19, green, true))
+        modelCard.addView(text("Os modelos disponíveis são consultados na sua conta xAI. A disponibilidade pode variar conforme sua conta.", 14, muted).apply {
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        modelSpinner = Spinner(this).apply {
+            contentDescription = "Seletor de modelo Grok. Escolha o modelo que responderá às mensagens."
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+        updateModelSpinner()
+        modelCard.addView(modelSpinner, marginBottom(7))
+        modelStatus = text("Modelo selecionado: ${selectedModel()}", 13, muted)
+        modelCard.addView(modelStatus, marginBottom(7))
+        modelCard.addView(actionButton("Atualizar lista de modelos", "Consultar novamente os modelos disponíveis para sua chave") { loadModels() })
+        page.addView(modelCard, marginBottom(12))
+
+        val conversationCard = card()
+        conversationCard.addView(text("Sua conversa", 20, green, true).apply { heading(this) })
+        conversationCard.addView(text("As mensagens aparecem abaixo. Você pode navegar por elas com o TalkBack.", 14, muted).apply {
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        val chatScroll = ScrollView(this).apply {
+            isFillViewport = false
+            contentDescription = "Histórico da conversa com Grok. Role para percorrer as mensagens."
         }
         conversation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(4), dp(2), dp(10))
+            setPadding(dp(2), dp(4), dp(2), dp(8))
         }
-        scroll.addView(conversation)
+        chatScroll.addView(conversation)
+        conversationCard.addView(chatScroll, LinearLayout.LayoutParams(-1, dp(260)))
+        conversationCard.addView(actionButton("Limpar conversa", "Apagar o histórico desta sessão") {
+            history = JSONArray()
+            conversation.removeAllViews()
+            announce("Conversa limpa.")
+        }, marginTop(8))
+        page.addView(conversationCard, marginBottom(12))
+
+        page.addView(actionButton("Voltar ao Android Space", "Fechar o assistente e retornar à área de trabalho") { finish() })
+        scroll.addView(page)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val composer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(9), dp(12), dp(12))
+            setBackgroundColor(Color.WHITE)
+            elevation = dp(8).toFloat()
+        }
         input = EditText(this).apply {
-            hint = "Digite sua mensagem para o Grok"
-            contentDescription = "Mensagem para o assistente Grok"
+            hint = "Escreva sua mensagem para o Grok"
+            contentDescription = "Campo de mensagem para conversar com o assistente Grok"
             minLines = 2
             maxLines = 4
             textSize = 16f
             gravity = Gravity.TOP
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         }
-        root.addView(input, LinearLayout.LayoutParams(-1, ViewGroupLayout.WRAP_CONTENT))
-        root.addView(actionButton("Enviar mensagem", "Envia a mensagem ao assistente Grok") { sendMessage() })
-        root.addView(actionButton("Apagar conversa", "Limpa as mensagens desta sessão") {
-            history = JSONArray()
-            conversation.removeAllViews()
-            announce("Conversa apagada.")
-        })
-        root.addView(actionButton("Voltar ao Android Space", "Fecha o assistente e retorna à tela inicial") { finish() })
+        composer.addView(input, marginBottom(7))
+        composer.addView(actionButton("Enviar mensagem", "Enviar sua mensagem para o modelo selecionado") { sendMessage() })
+        root.addView(composer)
         setContentView(root)
     }
 
-    private object ViewGroupLayout { const val WRAP_CONTENT = android.view.ViewGroup.LayoutParams.WRAP_CONTENT }
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(15), dp(14), dp(15), dp(14))
+        background = rounded(Color.WHITE, 19f, Color.rgb(222, 231, 222))
+    }
+
+    private fun text(value: String, size: Int, color: Int, bold: Boolean = false) = TextView(this).apply {
+        text = value
+        textSize = size.toFloat()
+        setTextColor(color)
+        if (bold) setTypeface(null, Typeface.BOLD)
+        setPadding(0, dp(2), 0, dp(2))
+    }
+
+    private fun heading(view: TextView) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) view.isAccessibilityHeading = true
+    }
+
+    private fun rounded(color: Int, radius: Float, stroke: Int = color) =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius.toInt()).toFloat()
+            setStroke(dp(1), stroke)
+        }
+
+    private fun marginBottom(value: Int) = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        bottomMargin = dp(value)
+    }
+    private fun marginTop(value: Int) = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        topMargin = dp(value)
+    }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun actionButton(label: String, description: String, action: () -> Unit) = Button(this).apply {
+    private fun actionButton(label: String, description: String, action: () -> Unit,
+        params: LinearLayout.LayoutParams = marginBottom(0)) = Button(this).apply {
         text = label
-        contentDescription = "$label. $description."
-        isAllCaps = false
+        contentDescription = "$label. $description. Botão."
+        setAllCaps(false)
         textSize = 15f
-        minHeight = dp(50)
+        minHeight = dp(54)
+        minimumHeight = dp(54)
         isFocusable = true
         isSoundEffectsEnabled = true
+        setTextColor(green)
+        background = rounded(Color.rgb(240, 246, 239), 14f, Color.rgb(215, 227, 215))
         setOnClickListener { playSoundEffect(android.view.SoundEffectConstants.CLICK); action() }
+        layoutParams.also { /* assigned by parent addView overload */ }
+    }.also { it.layoutParams = params }
+
+    private fun openUrl(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        catch (_: Exception) { announce("Não foi possível abrir o endereço. Acesse console ponto x a i.") }
     }
 
     private fun saveKey() {
         val key = keyInput.text.toString().trim()
         if (!key.startsWith("xai-") || key.length < 20) {
-            announce("A chave não parece válida. Confira se você copiou a chave Grok Cloud completa.")
+            announce("A chave não parece válida. Confira se copiou a chave Grok Cloud completa.")
             return
         }
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
             val encrypted = cipher.doFinal(key.toByteArray(Charsets.UTF_8))
-            val packed = cipher.iv + encrypted
-            prefs.edit().putString("encrypted_api_key", Base64.getEncoder().encodeToString(packed)).apply()
+            prefs.edit().putString("encrypted_api_key", Base64.getEncoder().encodeToString(cipher.iv + encrypted)).apply()
             keyInput.text.clear()
             status.text = "Chave protegida e salva neste aparelho."
+            status.contentDescription = status.text.toString()
             announce("Chave Grok salva com proteção do Android.")
-        } catch (_: Exception) {
-            announce("Não foi possível proteger a chave neste aparelho.")
-        }
+            loadModels()
+        } catch (_: Exception) { announce("Não foi possível proteger a chave neste aparelho.") }
     }
 
     private fun readApiKey(): String {
@@ -167,15 +269,12 @@ class GrokAssistantActivity : Activity() {
 
     private fun getOrCreateSecretKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val existing = store.getKey(KEY_ALIAS, null) as? SecretKey
-        if (existing != null) return existing
+        (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generator.init(KeyGenParameterSpec.Builder(
-            KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        generator.init(KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setRandomizedEncryptionRequired(true)
-            .build())
+            .setRandomizedEncryptionRequired(true).build())
         return generator.generateKey()
     }
 
@@ -186,11 +285,80 @@ class GrokAssistantActivity : Activity() {
         requestGrok(key, "Responda somente: Conexão com o Grok Cloud funcionando.", true)
     }
 
+    private fun selectedModel() = prefs.getString("selected_model", "grok-4.7") ?: "grok-4.7"
+
+    private fun updateModelSpinner() {
+        if (!::modelSpinner.isInitialized) return
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, models).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        modelSpinner.adapter = adapter
+        val selected = models.indexOf(selectedModel()).takeIf { it >= 0 } ?: 0
+        modelSpinner.setSelection(selected)
+        modelSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                models.getOrNull(position)?.let {
+                    prefs.edit().putString("selected_model", it).apply()
+                    if (::modelStatus.isInitialized) modelStatus.text = "Modelo selecionado: $it"
+                }
+            }
+        }
+    }
+
+    private fun loadModels() {
+        val key = readApiKey()
+        if (key.isBlank()) { announce("Salve sua chave Grok para consultar os modelos disponíveis."); return }
+        if (loadingModels) return
+        loadingModels = true
+        modelStatus.text = "Consultando os modelos da sua conta..."
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://api.x.ai/v1/models").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    setRequestProperty("Authorization", "Bearer $key")
+                    setRequestProperty("Accept", "application/json")
+                }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) throw IllegalStateException("Não foi possível consultar os modelos. HTTP $code.")
+                val data = JSONObject(body).optJSONArray("data") ?: JSONArray()
+                val found = mutableListOf<String>()
+                for (i in 0 until data.length()) {
+                    val id = data.optJSONObject(i)?.optString("id").orEmpty()
+                    if (id.startsWith("grok-") && !id.contains("imagine") && !id.contains("voice")) found.add(id)
+                }
+                if (found.isEmpty()) throw IllegalStateException("A conta não retornou modelos de texto disponíveis.")
+                runOnUiThread {
+                    models.clear()
+                    models.addAll(found.distinct().sorted())
+                    if (!models.contains(selectedModel())) prefs.edit().putString("selected_model", models.first()).apply()
+                    updateModelSpinner()
+                    modelStatus.text = "${models.size} modelos disponíveis para sua chave."
+                    announce("Lista de modelos atualizada. ${models.size} modelos disponíveis.")
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    modelStatus.text = "Não foi possível atualizar a lista. Modelo atual: ${selectedModel()}."
+                    announce(e.message ?: "Falha ao consultar os modelos.")
+                }
+            } finally {
+                connection?.disconnect()
+                runOnUiThread { loadingModels = false }
+            }
+        }.start()
+    }
+
     private fun sendMessage() {
         val message = input.text.toString().trim()
         val key = readApiKey()
         if (key.isBlank()) { announce("Primeiro, adicione e salve sua chave Grok."); return }
         if (message.isBlank()) { announce("Digite uma mensagem antes de enviar."); return }
+        if (requestRunning) { announce("Aguarde a resposta anterior terminar."); return }
         input.text.clear()
         addMessage("Você", message)
         history.put(JSONObject().put("role", "user").put("content", message))
@@ -198,8 +366,10 @@ class GrokAssistantActivity : Activity() {
     }
 
     private fun requestGrok(key: String, message: String, isTest: Boolean) {
+        if (requestRunning) return
+        requestRunning = true
         status.text = "Conectando ao Grok Cloud..."
-        announce("Enviando mensagem ao Grok. Aguarde.")
+        announce("Enviando mensagem para ${selectedModel()}. Aguarde.")
         Thread {
             var connection: HttpURLConnection? = null
             try {
@@ -212,21 +382,21 @@ class GrokAssistantActivity : Activity() {
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "application/json")
                 }
-                val messages = JSONArray().put(JSONObject()
-                    .put("role", "system")
-                    .put("content", "Você é o assistente do Android Space, prestativo, respeitoso e acessível. Responda em português brasileiro, com linguagem natural e clara. Considere usuários cegos e com baixa visão; descreva etapas de interface de forma objetiva."))
+                val messages = JSONArray().put(JSONObject().put("role", "system").put(
+                    "content", "Você é o assistente do Android Space, prestativo, respeitoso e acessível. Responda em português brasileiro, com linguagem natural e clara. Considere usuários cegos e com baixa visão; descreva etapas de interface de forma objetiva."
+                ))
                 if (!isTest) {
                     val start = (history.length() - 12).coerceAtLeast(0)
                     for (i in start until history.length()) messages.put(history.getJSONObject(i))
                 } else messages.put(JSONObject().put("role", "user").put("content", message))
-                val payload = JSONObject().put("model", "grok-4.7").put("messages", messages)
+                val payload = JSONObject().put("model", selectedModel()).put("messages", messages)
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                 val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                if (code !in 200..299) throw IllegalStateException("O servidor Grok retornou HTTP $code. Confira sua chave, o acesso ao modelo e os créditos da API.")
-                val answer = JSONObject(body).optJSONArray("choices")
-                    ?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+                if (code !in 200..299) throw IllegalStateException("O servidor Grok retornou HTTP $code. Confira sua chave, o modelo selecionado e os créditos da API.")
+                val answer = JSONObject(body).optJSONArray("choices")?.optJSONObject(0)
+                    ?.optJSONObject("message")?.optString("content").orEmpty()
                 if (answer.isBlank()) throw IllegalStateException("O Grok respondeu, mas não retornou texto.")
                 runOnUiThread {
                     if (isTest) {
@@ -235,7 +405,7 @@ class GrokAssistantActivity : Activity() {
                     } else {
                         history.put(JSONObject().put("role", "assistant").put("content", answer))
                         addMessage("Grok", answer)
-                        status.text = "Assistente conectado."
+                        status.text = "Conectado. Modelo: ${selectedModel()}."
                         announce("Resposta do Grok recebida.")
                     }
                 }
@@ -243,42 +413,33 @@ class GrokAssistantActivity : Activity() {
                 runOnUiThread {
                     val detail = error.message ?: "Verifique sua conexão com a internet."
                     status.text = "Não foi possível conectar ao Grok."
-                    addMessage("Aviso", detail)
+                    if (!isTest) addMessage("Aviso", detail)
                     announce("Falha na conexão com o Grok. $detail")
                 }
-            } finally { connection?.disconnect() }
+            } finally {
+                connection?.disconnect()
+                runOnUiThread { requestRunning = false }
+            }
         }.start()
     }
 
     private fun addMessage(sender: String, message: String) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(11), dp(14), dp(11))
-            setBackgroundColor(if (sender == "Você") Color.rgb(229, 237, 224) else Color.WHITE)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setPadding(dp(13), dp(10), dp(13), dp(10))
+            background = rounded(if (sender == "Você") Color.rgb(231, 241, 228) else Color.rgb(248, 249, 245), 14f)
             contentDescription = "$sender. $message"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
-        card.addView(TextView(this).apply {
-            text = sender
-            textSize = 13f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.rgb(151, 108, 30))
-        })
-        card.addView(TextView(this).apply {
-            text = message
-            textSize = 16f
-            setTextColor(Color.rgb(25, 54, 43))
-            setPadding(0, dp(4), 0, 0)
-        })
-        conversation.addView(card, LinearLayout.LayoutParams(-1, ViewGroupLayout.WRAP_CONTENT).apply {
-            bottomMargin = dp(9)
-        })
+        card.addView(text(sender, 13, gold, true))
+        card.addView(text(message, 16, ink).apply { setPadding(0, dp(4), 0, 0) })
+        conversation.addView(card, marginBottom(8))
         conversation.announceForAccessibility("$sender: $message")
     }
 
     private fun announce(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-        root.announceForAccessibility(message)
+        if (::root.isInitialized) root.announceForAccessibility(message)
     }
 
     companion object { private const val KEY_ALIAS = "android_space_grok_api_key_aes" }
