@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 28,
-  "versionName": "5.1 Reforma Total",
+  "versionCode": 29,
+  "versionName": "5.2 Quartos Renovados",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-152/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-152",
-  "sha256": "917397179be15aa04d0303fd8b66efbe682d5b212f0cb71c6876533978157faa",
-  "publishedAt": "2026-12-10T14:02:52Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-163/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-163",
+  "sha256": "f19a8a1be115a1ab618dafd60a2ec5873addb127827f8277b4c9aeea0b5bdffe",
+  "publishedAt": "2026-12-10T15:38:47Z",
   "changelog": "Android Space 5.1 Reforma Total (código 28): primeira grande reformulação da tela inicial, com organização vertical, botões maiores e descrições mais claras para o TalkBack; áreas de acesso rápido, favoritos e aplicativos; navegação inferior redesenhada. Assinatura permanente validada."
 }
