@@ -75,7 +75,7 @@ class GrokAssistantActivity : Activity() {
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            contentDescription = "Tela do Assistente Grok. Deslize para navegar pelas configurações e pela conversa."
+            contentDescription = "Tela do Assistente Groq Cloud. Deslize para navegar pelas configurações e pela conversa."
         }
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -150,7 +150,7 @@ class GrokAssistantActivity : Activity() {
         })
         val chatScroll = ScrollView(this).apply {
             isFillViewport = false
-            contentDescription = "Histórico da conversa com Grok. Role para percorrer as mensagens."
+            contentDescription = "Histórico da conversa com Groq Cloud. Role para percorrer as mensagens."
         }
         conversation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -158,7 +158,7 @@ class GrokAssistantActivity : Activity() {
         }
         chatScroll.addView(conversation)
         conversationCard.addView(chatScroll, LinearLayout.LayoutParams(-1, dp(260)))
-        conversationCard.addView(actionButton("Ouvir última resposta", "Ler em voz alta a resposta mais recente do Grok") {
+        conversationCard.addView(actionButton("Ouvir última resposta", "Ler em voz alta a resposta mais recente da Groq Cloud") {
             speakLastAnswer()
         }, marginBottom(7))
         conversationCard.addView(actionButton("Limpar conversa", "Apagar o histórico desta sessão") {
@@ -180,7 +180,7 @@ class GrokAssistantActivity : Activity() {
             elevation = dp(8).toFloat()
         }
         input = EditText(this).apply {
-            hint = "Escreva sua mensagem para o Grok"
+            hint = "Escreva sua mensagem para a Groq Cloud"
             contentDescription = "Campo de mensagem para conversar com o assistente Grok"
             minLines = 2
             maxLines = 4
@@ -300,7 +300,7 @@ class GrokAssistantActivity : Activity() {
         requestGroq(key, "Responda somente: Conexão com a Groq Cloud funcionando.", true)
     }
 
-    private fun selectedModel() = prefs.getString("groq_selected_model", "openai/gpt-oss-20b") ?: "grok-4.7"
+    private fun selectedModel() = prefs.getString("groq_selected_model", "openai/gpt-oss-20b") ?: "openai/gpt-oss-20b"
 
     private fun updateModelSpinner() {
         if (!::modelSpinner.isInitialized) return
@@ -477,7 +477,7 @@ class GrokAssistantActivity : Activity() {
             announce("A síntese de voz ainda está sendo preparada.")
             return
         }
-        val result = engine.speak(lastAnswer, TextToSpeech.QUEUE_FLUSH, null, "android-space-grok-answer")
+        val result = engine.speak(lastAnswer, TextToSpeech.QUEUE_FLUSH, null, "android-space-groq-answer")
         if (result == TextToSpeech.ERROR) announce("Não foi possível reproduzir a resposta em voz alta.")
         else announce("Lendo a última resposta do assistente.")
     }
