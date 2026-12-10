@@ -1,4 +1,5 @@
-name: Publicar versão oficial - Android Space
+name: Publicar versão oficial - Android Space 5.0 Natal
+# Build acionado para a preparação da versão 5.0 Natal.
 on:
   push:
     branches: [ main ]
