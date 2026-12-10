@@ -140,7 +140,7 @@ class DailyBriefingReceiver : AndroidBroadcastReceiver() {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Resumo diário", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
-            context, 413, Intent(context, LauncherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            context, 413, Intent(context, ComposeLauncherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
