@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -135,7 +139,7 @@ fun AndroidSpaceApp(openUpdatesOnStart: Boolean = false) {
         AlertDialog(
             onDismissRequest = { },
             title = { Text(notice!!.title) },
-            text = { Text(notice!!.message) },
+            text = { Text(notice!!.message, modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) },
             confirmButton = {
                 Button(onClick = {
                     context.getSharedPreferences("inicio_acessivel_remote", android.content.Context.MODE_PRIVATE)
@@ -186,7 +190,7 @@ fun AndroidSpaceApp(openUpdatesOnStart: Boolean = false) {
         NavHost(
             navController = nav,
             startDestination = if (openUpdatesOnStart) "updates" else "home",
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding).semantics { paneTitle = when (backStack?.destination?.route) {\n                "apps" -> "Gaveta de aplicativos"\n                "utilities" -> "Utilitários"\n                "settings" -> "Configurações"\n                "updates" -> "Central de atualizações"\n                else -> "Tela inicial do Android Space"\n            } }
         ) {
             composable("home") { HomeScreen(
                 onApps = { nav.navigate("apps") },
