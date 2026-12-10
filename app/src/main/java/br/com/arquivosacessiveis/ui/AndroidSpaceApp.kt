@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -67,6 +69,7 @@ import br.com.arquivosacessiveis.MainActivity
 import br.com.arquivosacessiveis.SendFlyCompanionActivity
 import br.com.arquivosacessiveis.WorkspaceRepository
 import br.com.arquivosacessiveis.DailyBriefingReceiver
+import br.com.arquivosacessiveis.DailyBriefingScheduler
 
 private data class Destination(val route: String, val label: String, val description: String, val symbol: String)
 private val destinations = listOf(
@@ -296,6 +299,7 @@ private fun UpdatesScreen(onBack: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeScreen(
     onApps: () -> Unit, onAssistant: () -> Unit, onSendFly: () -> Unit,
@@ -456,6 +460,7 @@ private fun InfoSummaryCard(title: String, message: String) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AppsScreen() {
     val context = LocalContext.current
@@ -543,8 +548,58 @@ private fun UtilitiesScreen(onFiles: () -> Unit, onSendFly: () -> Unit, onAccess
 
 @Composable
 private fun SettingsScreen(onAccessibility: () -> Unit, onAppInfo: () -> Unit, onUpdates: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences(DailyBriefingReceiver.PREFS, android.content.Context.MODE_PRIVATE)
+    }
+    var newsEnabled by remember { mutableStateOf(prefs.getBoolean(DailyBriefingReceiver.KEY_NEWS_ENABLED, true)) }
+    var weatherEnabled by remember { mutableStateOf(prefs.getBoolean(DailyBriefingReceiver.KEY_WEATHER_ENABLED, false)) }
+    var showNews by remember { mutableStateOf(prefs.getBoolean("show_news_on_desktop", true)) }
+    var showWeather by remember { mutableStateOf(prefs.getBoolean("show_weather_on_desktop", true)) }
+    var hour by remember { mutableStateOf(prefs.getInt(DailyBriefingReceiver.KEY_NEWS_HOUR, 8)) }
+    var minute by remember { mutableStateOf(prefs.getInt(DailyBriefingReceiver.KEY_NEWS_MINUTE, 0)) }
+
+    fun saveBriefing() {
+        prefs.edit()
+            .putBoolean(DailyBriefingReceiver.KEY_NEWS_ENABLED, newsEnabled)
+            .putBoolean(DailyBriefingReceiver.KEY_WEATHER_ENABLED, weatherEnabled)
+            .putBoolean("show_news_on_desktop", showNews)
+            .putBoolean("show_weather_on_desktop", showWeather)
+            .putInt(DailyBriefingReceiver.KEY_NEWS_HOUR, hour)
+            .putInt(DailyBriefingReceiver.KEY_NEWS_MINUTE, minute)
+            .apply()
+        DailyBriefingScheduler.schedule(context)
+    }
+
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         item { SectionHeading("Configurações", "Preferências e informações do Android Space.") }
+        item { PreferenceSwitch("Receber notícias diariamente", "Ativa o resumo de notícias no horário escolhido.", newsEnabled) {
+            newsEnabled = it; saveBriefing()
+        } }
+        item { PreferenceSwitch("Consultar previsão do tempo", "Usa a localização do aparelho quando autorizada.", weatherEnabled) {
+            weatherEnabled = it; saveBriefing()
+        } }
+        item { PreferenceSwitch("Mostrar notícias na área de trabalho", "Exibe o último resumo recebido na tela inicial.", showNews) {
+            showNews = it; saveBriefing()
+        } }
+        item { PreferenceSwitch("Mostrar clima na área de trabalho", "Exibe o último resumo do tempo na tela inicial.", showWeather) {
+            showWeather = it; saveBriefing()
+        } }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Horário do resumo diário", fontWeight = FontWeight.Bold)
+                    Text("%02d:%02d".format(hour, minute), style = MaterialTheme.typography.headlineMedium)
+                    Button(onClick = {
+                        android.app.TimePickerDialog(context, { _, selectedHour, selectedMinute ->
+                            hour = selectedHour
+                            minute = selectedMinute
+                            saveBriefing()
+                        }, hour, minute, true).show()
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Escolher horário") }
+                }
+            }
+        }
         item { SpaceActionCard("Acessibilidade do Android", "Configurar o TalkBack e os serviços ativos", "Abrir configurações de acessibilidade", "◉", onAccessibility) }
         item { SpaceActionCard("Informações do aplicativo", "Permissões, notificações e armazenamento", "Abrir informações do Android Space", "ⓘ", onAppInfo) }
         item { SpaceActionCard("Atualizações", "Consultar versão e comunicados", "Abrir a central de atualizações", "↻", onUpdates) }
@@ -552,9 +607,33 @@ private fun SettingsScreen(onAccessibility: () -> Unit, onAppInfo: () -> Unit, o
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("Android Space 5.4", fontWeight = FontWeight.Bold)
-                    Text("Nova arquitetura de interface baseada em Jetpack Compose. Acessibilidade semântica e navegação são tratadas como parte da estrutura.")
+                    Text("Interface principal em Jetpack Compose. Acessibilidade semântica e navegação fazem parte da estrutura.")
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PreferenceSwitch(title: String, detail: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.semantics {
+                    contentDescription = title
+                    stateDescription = if (checked) "Ativado" else "Desativado"
+                }
+            )
         }
     }
 }
