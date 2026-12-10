@@ -38,7 +38,11 @@ class RTTTSSettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { RTTTSSettingsScreen(
             onOpenConsole = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.x.ai/"))) },
-            onOpenSystem = {\n                val ttsSettings = Intent("com.android.settings.TTS_SETTINGS")\n                if (ttsSettings.resolveActivity(packageManager) != null) startActivity(ttsSettings)\n                else startActivity(Intent(Settings.ACTION_SETTINGS))\n            }
+            onOpenSystem = {
+                val ttsSettings = Intent("com.android.settings.TTS_SETTINGS")
+                if (ttsSettings.resolveActivity(packageManager) != null) startActivity(ttsSettings)
+                else startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
         ) }
     }
 }
