@@ -32,7 +32,7 @@ class GrokAssistantActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var keyInput: EditText
     private lateinit var status: TextView
-    private val history = JSONArray()
+    private var history = JSONArray()
     private val prefs by lazy { getSharedPreferences("android_space_grok", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +40,6 @@ class GrokAssistantActivity : Activity() {
         window.statusBarColor = Color.rgb(8, 48, 37)
         window.navigationBarColor = Color.rgb(8, 48, 37)
         buildScreen()
-        keyInput.setText(readApiKey())
     }
 
     private fun buildScreen() {
@@ -112,7 +111,7 @@ class GrokAssistantActivity : Activity() {
         root.addView(input, LinearLayout.LayoutParams(-1, ViewGroupLayout.WRAP_CONTENT))
         root.addView(actionButton("Enviar mensagem", "Envia a mensagem ao assistente Grok") { sendMessage() })
         root.addView(actionButton("Apagar conversa", "Limpa as mensagens desta sessão") {
-            history.clear()
+            history = JSONArray()
             conversation.removeAllViews()
             announce("Conversa apagada.")
         })
