@@ -17,6 +17,9 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import android.text.InputType
 import org.json.JSONArray
 import org.json.JSONObject
@@ -44,6 +47,8 @@ class GrokAssistantActivity : Activity() {
     private var history = JSONArray()
     private var loadingModels = false
     private var requestRunning = false
+    private var speech: TextToSpeech? = null
+    private var lastAnswer = ""
     private val prefs by lazy { getSharedPreferences("android_space_grok", MODE_PRIVATE) }
     private val bg = Color.rgb(244, 247, 242)
     private val green = Color.rgb(9, 54, 40)
@@ -57,6 +62,9 @@ class GrokAssistantActivity : Activity() {
         window.statusBarColor = green
         window.navigationBarColor = green
         buildScreen()
+        speech = TextToSpeech(this) { result ->
+            if (result == TextToSpeech.SUCCESS) speech?.language = Locale("pt", "BR")
+        }
         if (readApiKey().isNotBlank()) loadModels()
     }
 
@@ -150,8 +158,12 @@ class GrokAssistantActivity : Activity() {
         }
         chatScroll.addView(conversation)
         conversationCard.addView(chatScroll, LinearLayout.LayoutParams(-1, dp(260)))
+        conversationCard.addView(actionButton("Ouvir última resposta", "Ler em voz alta a resposta mais recente do Grok") {
+            speakLastAnswer()
+        }, marginBottom(7))
         conversationCard.addView(actionButton("Limpar conversa", "Apagar o histórico desta sessão") {
             history = JSONArray()
+            lastAnswer = ""
             conversation.removeAllViews()
             announce("Conversa limpa.")
         }, marginTop(8))
@@ -177,6 +189,9 @@ class GrokAssistantActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         }
         composer.addView(input, marginBottom(7))
+        composer.addView(actionButton("Ditar mensagem", "Usar o reconhecimento de voz do Android para preencher a mensagem") {
+            startVoiceInput()
+        }, marginBottom(7))
         composer.addView(actionButton("Enviar mensagem", "Enviar sua mensagem para o modelo selecionado") { sendMessage() })
         root.addView(composer)
         setContentView(root)
@@ -404,6 +419,7 @@ class GrokAssistantActivity : Activity() {
                         announce("Conexão com o Grok Cloud funcionando.")
                     } else {
                         history.put(JSONObject().put("role", "assistant").put("content", answer))
+                        lastAnswer = answer
                         addMessage("Grok", answer)
                         status.text = "Conectado. Modelo: ${selectedModel()}."
                         announce("Resposta do Grok recebida.")
@@ -421,6 +437,56 @@ class GrokAssistantActivity : Activity() {
                 runOnUiThread { requestRunning = false }
             }
         }.start()
+    }
+
+
+    private fun startVoiceInput() {
+        try {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale sua mensagem para o Grok")
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_VOICE_INPUT)
+        } catch (_: Exception) {
+            announce("O reconhecimento de voz não está disponível neste aparelho.")
+        }
+    }
+
+    @Deprecated("Compatibilidade com o reconhecimento de voz do Android")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_VOICE_INPUT && resultCode == RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                input.setText(if (input.text.isNullOrBlank()) spoken else input.text.toString() + " " + spoken)
+                input.setSelection(input.text.length)
+                announce("Mensagem reconhecida. Revise o texto e toque em Enviar mensagem.")
+            } else announce("Não consegui reconhecer a fala.")
+        }
+    }
+
+    private fun speakLastAnswer() {
+        if (lastAnswer.isBlank()) {
+            announce("Ainda não há uma resposta do Grok para ouvir.")
+            return
+        }
+        val engine = speech
+        if (engine == null) {
+            announce("A síntese de voz ainda está sendo preparada.")
+            return
+        }
+        val result = engine.speak(lastAnswer, TextToSpeech.QUEUE_FLUSH, null, "android-space-grok-answer")
+        if (result == TextToSpeech.ERROR) announce("Não foi possível reproduzir a resposta em voz alta.")
+        else announce("Lendo a última resposta do Grok.")
+    }
+
+    override fun onDestroy() {
+        speech?.stop()
+        speech?.shutdown()
+        speech = null
+        super.onDestroy()
     }
 
     private fun addMessage(sender: String, message: String) {
@@ -442,5 +508,5 @@ class GrokAssistantActivity : Activity() {
         if (::root.isInitialized) root.announceForAccessibility(message)
     }
 
-    companion object { private const val KEY_ALIAS = "android_space_grok_api_key_aes" }
+    companion object { private const val KEY_ALIAS = "android_space_grok_api_key_aes"; private const val REQUEST_VOICE_INPUT = 4102 }
 }
