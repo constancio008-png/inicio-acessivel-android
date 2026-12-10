@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-50-natal-chegando-20261210",
+      "active": true,
+      "title": "🎄🚀 O Android Space 5.0 Natal está chegando!",
+      "message": "🎄 EI, GALERA! Já pode separar o gorro de Papai Noel! 😂🎅\\n\\nEstamos preparando uma atualização daquelas para o Android Space! A versão 5.0 Natal vem com uma proposta muito mais inteligente, uma interface renovada e novidades para deixar nosso espaço com a nossa cara.\\n\\n🤖 Estamos preparando a integração com o Grok Cloud: você poderá configurar sua própria chave de API e conversar com o assistente dentro do Android Space.\\n\\n♿ A integração companheira com o leitor de telas SendFly também vai ganhar atenção especial.\\n\\n✨ E a tela inicial vai abandonar aquele jeitão simples: queremos cartões com personalidade, controles acessíveis e uma identidade visual de verdade!\\n\\n🎁 Para completar, o espaço vai entrar no clima natalino, com decoração especial e descrições acessíveis para quem usa leitor de telas.\\n\\nAinda estamos trabalhando e testando tudo. Não é hora de instalar nada: acompanhe os próximos avisos!\\n\\nUm abraço da equipe Arthur Technology Group Ltd. ❤️🎄\\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\\nToque em Entendi para fechar este aviso."
+    },
+    {
       "id": "projeto-secreto-acessibilidade-20261208",
       "active": true,
       "title": "🤫🚀 Tem um novo projeto secreto a caminho!",
