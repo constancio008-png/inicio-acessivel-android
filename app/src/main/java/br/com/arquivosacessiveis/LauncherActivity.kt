@@ -1233,6 +1233,10 @@ class LauncherActivity : ComponentActivity() {
                     latestDownloadUrl = remoteDownload
                     latestSha256 = remoteSha256
                     updateStatus = "Conectado"
+                    // Atualiza a central caso ela já esteja aberta quando a resposta do servidor chegar.
+                    if (activeSection == "Atualizações") {
+                        showUpdates()
+                    }
                     if (remoteCode > installedVersionCode() && remoteDownload.startsWith("https://")) {
                         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                         val alreadyNotified = prefs.getLong(KEY_LAST_NOTIFIED_VERSION, 0L) >= remoteCode
