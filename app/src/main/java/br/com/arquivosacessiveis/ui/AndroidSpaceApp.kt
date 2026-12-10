@@ -190,7 +190,12 @@ fun AndroidSpaceApp(openUpdatesOnStart: Boolean = false) {
         NavHost(
             navController = nav,
             startDestination = if (openUpdatesOnStart) "updates" else "home",
-            modifier = Modifier.padding(padding).semantics { paneTitle = when (backStack?.destination?.route) {\n                "apps" -> "Gaveta de aplicativos"\n                "utilities" -> "Utilitários"\n                "settings" -> "Configurações"\n                "updates" -> "Central de atualizações"\n                else -> "Tela inicial do Android Space"\n            } }
+            modifier = Modifier.padding(padding).semantics { paneTitle = when (backStack?.destination?.route) {
+                "apps" -> "Gaveta de aplicativos"
+                "utilities" -> "Utilitários"
+                "settings" -> "Configurações"
+                "updates" -> "Central de atualizações"
+                else -> "Tela inicial do Android Space"\n            } }
         ) {
             composable("home") { HomeScreen(
                 onApps = { nav.navigate("apps") },
