@@ -230,8 +230,8 @@ class GrokAssistantActivity : Activity() {
     }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun actionButton(label: String, description: String, action: () -> Unit,
-        params: LinearLayout.LayoutParams = marginBottom(0)) = Button(this).apply {
+    private fun actionButton(label: String, description: String,
+        params: LinearLayout.LayoutParams = marginBottom(0), action: () -> Unit) = Button(this).apply {
         text = label
         contentDescription = "$label. $description. Botão."
         setAllCaps(false)
