@@ -8,5 +8,5 @@
   "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-152",
   "sha256": "917397179be15aa04d0303fd8b66efbe682d5b212f0cb71c6876533978157faa",
   "publishedAt": "2026-12-10T14:02:52Z",
-  "changelog": "Android Space 5.0 Natal (código 26): nova edição natalina com identidade visual renovada em tons de verde e dourado; assistente Grok Cloud, com chave de API fornecida pelo próprio usuário e armazenamento criptografado no dispositivo; acesso integrado ao SendFly; melhorias de navegação e acessibilidade. A chave Grok não é incluída no APK nem enviada ao repositório. Assinatura permanente validada nesta publicação."
+  "changelog": "Android Space 5.2 Quartos Renovados (código 29): Assistente Grok com interface redesenhada, botão para obter chave no console oficial da xAI, armazenamento protegido da chave no Android Keystore, consulta e seleção de modelos disponíveis na conta, ditado por voz e leitura em voz alta das respostas. SendFly ganha uma tela companheira própria no Android Space, com estado de instalação, abertura do leitor, acesso às configurações de acessibilidade e links para o projeto e download oficial. Assinatura permanente preservada."
 }
