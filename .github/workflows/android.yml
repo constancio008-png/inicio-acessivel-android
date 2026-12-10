@@ -1,4 +1,4 @@
-name: Publicar versão oficial - Android Space 5.0 Natal
+name: Publicar versão oficial - Android Space 5.2 Quartos Renovados
 # Build acionado para a preparação da versão 5.0 Natal.
 on:
   push:
