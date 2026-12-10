@@ -97,6 +97,9 @@ class SendFlyCompanionActivity : Activity() {
             setPadding(0, dp(6), 0, dp(9))
         })
         infoCard.addView(label("Se você já utiliza outro leitor de telas, confira as opções de serviço ativo antes de habilitar mais um. Duas vozes lendo a mesma tela podem atrapalhar a navegação.", 14, muted))
+        infoCard.addView(label("Dica de instalação: no Android 13 ou superior, o sistema pode bloquear a ativação de um serviço de acessibilidade instalado por navegador ou gerenciador de arquivos. Se isso acontecer, abra as informações do SendFly nas configurações do Android, entre no menu Mais e permita as configurações restritas.", 14, ink).apply {
+            setPadding(0, dp(10), 0, 0)
+        })
         page.addView(infoCard, bottom(13))
 
         val linksCard = card()
@@ -105,7 +108,7 @@ class SendFlyCompanionActivity : Activity() {
             openUrl("https://github.com/aaron-gh/SandFly")
         }, bottom(7))
         linksCard.addView(actionButton("Baixar APK oficial", "Abrir o download da versão oficial publicada pelo projeto SendFly") {
-            openUrl("https://github.com/aaron-gh/SandFly/releases/download/v0.8.0/sandfly.apk")
+            openUrl("https://github.com/aaron-gh/SandFly/releases/latest/download/sandfly.apk")
         })
         page.addView(linksCard, bottom(13))
 
