@@ -84,11 +84,11 @@ class LauncherActivity : ComponentActivity() {
     private var updateStatus = "Ainda não consultado"
     private var activeSection = "Início"
     private val navigationTabs = linkedMapOf<String, View>()
-    private val navy = Color.rgb(13, 31, 61)
-    private val blue = Color.rgb(34, 100, 220)
-    private val ink = Color.rgb(24, 37, 59)
-    private val muted = Color.rgb(93, 108, 130)
-    private val canvas = Color.rgb(243, 246, 251)
+    private val navy = Color.rgb(8, 48, 37)
+    private val blue = Color.rgb(176, 132, 42)
+    private val ink = Color.rgb(25, 54, 43)
+    private val muted = Color.rgb(91, 105, 94)
+    private val canvas = Color.rgb(246, 247, 239)
     private val white = Color.WHITE
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -241,7 +241,7 @@ class LauncherActivity : ComponentActivity() {
             setPadding(dp(22), dp(22), dp(22), dp(24))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(12, 35, 75), Color.rgb(32, 91, 177))
+                intArrayOf(Color.rgb(8, 48, 37), Color.rgb(21, 91, 62), Color.rgb(145, 105, 34))
             ).apply { cornerRadius = dp(26).toFloat() }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
@@ -449,7 +449,11 @@ class LauncherActivity : ComponentActivity() {
             addHero("Android Space", "Sua área de trabalho", "Adicione aplicativos pela gaveta para começar.")
         } else {
             currentDesktopPage = currentDesktopPage.coerceIn(0, snapshot.pageCount - 1)
-            addHero("ANDROID SPACE", "Sua área de trabalho", "Seus aplicativos, organizados em páginas que aparecem conforme você adiciona novos itens.")
+            addHero("🎄 ANDROID SPACE • EDIÇÃO NATALINA", "Seu espaço, agora mais inteligente.", "Uma experiência acessível com identidade própria, novidades inteligentes e um toque especial de Natal.")
+            addTileGrid(listOf(
+                Triple("✦", "Assistente Grok", { startActivity(Intent(this, GrokAssistantActivity::class.java)) }),
+                Triple("♿", "SendFly", { showSandFlyOptions() })
+            ))
             val pageHeader = TextView(this).apply {
                 text = "Tela inicial ${currentDesktopPage + 1} de ${snapshot.pageCount}"
                 textSize = 18f
