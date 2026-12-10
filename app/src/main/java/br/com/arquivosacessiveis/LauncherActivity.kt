@@ -181,57 +181,34 @@ class LauncherActivity : ComponentActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(7), dp(5), dp(7))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
             setBackgroundColor(white)
             elevation = dp(10).toFloat()
-            contentDescription = "Barra inferior: aplicativos favoritos e controles da tela inicial"
+            contentDescription = "Navegação principal do Android Space"
         }
-        val dock = workspace.snapshot().dock
-        dock.forEach { packageName ->
-            val label = try {
-                packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-            } catch (_: Exception) { packageName }
-            val item = TextView(this).apply {
+        fun nav(label: String, description: String, selected: Boolean, action: () -> Unit) {
+            val item = Button(this).apply {
                 text = label
-                textSize = 10f
-                gravity = Gravity.CENTER
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(ink)
-                isClickable = true
-                isFocusable = true
+                contentDescription = "$label. $description"
+                setAllCaps(false)
+                textSize = 13f
+                minHeight = dp(60)
+                minimumHeight = dp(60)
+                setPadding(dp(5), dp(7), dp(5), dp(7))
                 isSoundEffectsEnabled = true
-                contentDescription = "$label, aplicativo favorito no dock. Toque duas vezes para abrir."
-                setOnClickListener { launchDesktopApp(packageName) }
+                isSelected = selected
+                setTextColor(if (selected) white else ink)
+                background = rounded(if (selected) navy else Color.rgb(239, 243, 236), 15f)
+                ViewCompat.setStateDescription(this, if (selected) "Selecionada" else "Disponível")
+                setOnClickListener { playSoundEffect(SoundEffectConstants.CLICK); action() }
             }
-            try {
-                val icon = packageManager.getApplicationIcon(packageName)
-                item.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null)
-                item.compoundDrawablePadding = dp(3)
-            } catch (_: Exception) {}
-            bar.addView(item, LinearLayout.LayoutParams(0, dp(58), 1f))
+            bar.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                leftMargin = dp(3); rightMargin = dp(3)
+            })
         }
-        fun control(symbol: String, label: String, description: String, action: () -> Unit) {
-            val item = TextView(this).apply {
-                text = "$symbol\n$label"
-                textSize = 10f
-                gravity = Gravity.CENTER
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(blue)
-                isClickable = true
-                isFocusable = true
-                isSoundEffectsEnabled = true
-                contentDescription = description
-                setOnClickListener {
-                    playSoundEffect(SoundEffectConstants.CLICK)
-                    action()
-                }
-            }
-            bar.addView(item, LinearLayout.LayoutParams(0, dp(58), 1f))
-        }
-        control("▦", "Apps", "Abrir gaveta de aplicativos", { showDrawer() })
-        control("⌂", "Início", "Menu da tela inicial", { showHomeMenu() })
-        control("▤", "Utilitários", "Abrir menu de utilitários", { showUtilitiesMenu() })
+        nav("Aplicativos", "Abrir a gaveta de aplicativos", activeSection == "Aplicativos") { showDrawer() }
+        nav("Início", "Voltar para a área de trabalho principal", activeSection == "Início") { showHome() }
+        nav("Utilitários", "Abrir ferramentas e utilitários", activeSection == "Utilitários") { showUtilitiesMenu() }
         root.addView(bar)
     }
 
