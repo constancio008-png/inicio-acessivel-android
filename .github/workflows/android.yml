@@ -1,4 +1,4 @@
-name: Publicar versão oficial - Android Space 5.2 Quartos Renovados
+name: Publicar versão oficial - Android Space 5.3 Groq Cloud
 # Build acionado para a preparação da versão 5.0 Natal.
 on:
   push:
