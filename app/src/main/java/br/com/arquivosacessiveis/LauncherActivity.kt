@@ -432,202 +432,174 @@ class LauncherActivity : ComponentActivity() {
         })
     }
 
+    // Botões largos, rótulos explícitos e fluxo vertical para navegação confortável com TalkBack.
+    private fun homeAction(label: String, description: String, action: () -> Unit, primary: Boolean = false): Button =
+        Button(this).apply {
+            text = label
+            contentDescription = "$label. $description. Botão. Toque duas vezes para ativar."
+            setAllCaps(false)
+            textSize = 16f
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            minHeight = dp(62)
+            minimumHeight = dp(62)
+            isSoundEffectsEnabled = true
+            setTextColor(if (primary) white else ink)
+            background = rounded(if (primary) navy else white, 18f, if (primary) navy else Color.rgb(215, 225, 216))
+            ViewCompat.setStateDescription(this, "Disponível")
+            setOnClickListener { playSoundEffect(SoundEffectConstants.CLICK); action() }
+        }
+
+    private fun addHomeAction(label: String, description: String, action: () -> Unit, primary: Boolean = false) {
+        content.addView(homeAction(label, description, action, primary),
+            LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9) })
+    }
+
+    private fun addHomeAppRow(packageName: String, label: String, index: Int) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            background = rounded(white, 16f, Color.rgb(222, 230, 222))
+        }
+        val open = Button(this).apply {
+            text = label
+            contentDescription = "Abrir $label. Aplicativo ${index + 1}. Toque duas vezes para abrir. Pressione e segure para ver opções."
+            setAllCaps(false); textSize = 15f
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            setPadding(dp(10), dp(8), dp(8), dp(8))
+            minHeight = dp(58); setTextColor(ink)
+            background = rounded(Color.rgb(247, 249, 244), 13f)
+            isSoundEffectsEnabled = true
+            setOnClickListener { launchDesktopApp(packageName) }
+            setOnLongClickListener { showDesktopAppActions(packageName, label); true }
+        }
+        row.addView(open, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(Button(this).apply {
+            text = "Opções"; contentDescription = "Mais opções para $label: mover, remover ou desinstalar."
+            setAllCaps(false); textSize = 12f; minHeight = dp(52)
+            setPadding(dp(7), dp(5), dp(7), dp(5))
+            setOnClickListener { showDesktopAppActions(packageName, label) }
+        }, LinearLayout.LayoutParams(dp(92), ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(7) })
+        content.addView(row, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
+    }
+
     private fun showHome() {
         activeSection = "Início"
         if (root.childCount > 1) root.removeViewAt(root.childCount - 1)
         content.removeAllViews()
-        setCurrentPane("Área de trabalho do Android Space")
+        setCurrentPane("Tela inicial do Android Space. Área de trabalho principal.")
+        content.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        content.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+
         val available = try {
             @Suppress("DEPRECATION")
             packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
-                .map { it.packageName }
-                .filter { packageManager.getLaunchIntentForPackage(it) != null }
+                .map { it.packageName }.filter { packageManager.getLaunchIntentForPackage(it) != null }
         } catch (_: Exception) { emptyList() }
         workspace.initializeIfNeeded(available)
         val snapshot = workspace.snapshot()
-        if (snapshot.pageCount ==  0) {
-            addHero("Android Space", "Sua área de trabalho", "Adicione aplicativos pela gaveta para começar.")
+
+        addHero("ANDROID SPACE • ÁREA DE TRABALHO", "Tudo no seu lugar.",
+            "Uma tela inicial reconstruída para ser clara, organizada e acessível. Os comandos vêm primeiro; seus aplicativos ficam logo abaixo.")
+
+        sectionTitle("Acesso rápido", "Cada opção ocupa uma linha e tem um nome claro para o TalkBack.")
+        addHomeAction("Aplicativos", "Abrir e pesquisar todos os aplicativos instalados", { showDrawer() }, true)
+        addHomeAction("Assistente Grok", "Conversar com o assistente de inteligência artificial", {
+            startActivity(Intent(this, GrokAssistantActivity::class.java))
+        })
+        addHomeAction("Leitor de telas SandFly", "Consultar, instalar ou abrir o leitor de telas SandFly", { showSandFlyOptions() })
+        addHomeAction("Meus arquivos", "Abrir o gerenciador de arquivos e documentos", { openFileManager() })
+        addHomeAction("Atualizações e comunicados", "Ver a versão instalada, procurar atualizações e ler avisos", { showUpdates() })
+        addHomeAction("Acessibilidade do Android", "Abrir as configurações de acessibilidade e TalkBack", {
+            try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            catch (_: Exception) { Toast.makeText(this, "Não foi possível abrir a acessibilidade.", Toast.LENGTH_LONG).show() }
+        })
+        addHomeAction("Configurações do aparelho", "Abrir as configurações gerais do Android", {
+            try { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            catch (_: Exception) { Toast.makeText(this, "Não foi possível abrir as configurações.", Toast.LENGTH_LONG).show() }
+        })
+        addHomeAction("Personalizar tela inicial", "Ajustar notícias, previsão do tempo e horário do resumo diário", { showHomeSettings() })
+
+        if (snapshot.dock.isNotEmpty()) {
+            sectionTitle("Seus favoritos", "Aplicativos fixados para acesso rápido.")
+            snapshot.dock.forEachIndexed { index, packageName ->
+                val label = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString() }
+                catch (_: Exception) { packageName }
+                addHomeAction(label, "Abrir aplicativo favorito ${index + 1} de ${snapshot.dock.size}", { launchDesktopApp(packageName) })
+            }
+            addHomeAction("Organizar favoritos", "Adicionar, remover ou mudar a ordem dos aplicativos favoritos", { showDockManager() })
+        }
+
+        sectionTitle("Seus aplicativos", "Lista vertical com botões grandes. Pressione e segure um aplicativo para ver suas opções.")
+        val pageCount = snapshot.pageCount.coerceAtLeast(1)
+        currentDesktopPage = currentDesktopPage.coerceIn(0, pageCount - 1)
+        val pageApps = snapshot.pages.getOrNull(currentDesktopPage).orEmpty()
+        content.addView(TextView(this).apply {
+            text = "Página ${currentDesktopPage + 1} de $pageCount"
+            textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(ink)
+            contentDescription = "Aplicativos da página ${currentDesktopPage + 1} de $pageCount"
+            markHeading(this); setPadding(dp(2), dp(3), dp(2), dp(10))
+        })
+        if (pageApps.isEmpty()) {
+            content.addView(TextView(this).apply {
+                text = "Ainda não há aplicativos nesta página. Abra Aplicativos para escolher o que deseja colocar na sua tela inicial."
+                textSize = 15f; setTextColor(muted); setPadding(dp(14), dp(16), dp(14), dp(16))
+                background = rounded(white, 16f)
+            }, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
         } else {
-            currentDesktopPage = currentDesktopPage.coerceIn(0, snapshot.pageCount - 1)
-            addHero("🎄 ANDROID SPACE • EDIÇÃO NATALINA", "Seu espaço, agora mais inteligente.", "Uma experiência acessível com identidade própria, novidades inteligentes e um toque especial de Natal.")
-            addTileGrid(listOf(
-                Triple("✦", "Assistente Grok", { startActivity(Intent(this, GrokAssistantActivity::class.java)) }),
-                Triple("♿", "SendFly", { showSandFlyOptions() })
-            ))
-            val pageHeader = TextView(this).apply {
-                text = "Tela inicial ${currentDesktopPage + 1} de ${snapshot.pageCount}"
-                textSize = 18f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(ink)
-                contentDescription = "Tela inicial, página ${currentDesktopPage + 1} de ${snapshot.pageCount}"
-                markHeading(this)
-                setPadding(dp(2), dp(4), dp(2), dp(12))
+            pageApps.forEachIndexed { index, app ->
+                val label = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(app.packageName, 0)).toString() }
+                catch (_: Exception) { app.packageName }
+                addHomeAppRow(app.packageName, label, index)
             }
-            content.addView(pageHeader)
-            val pageApps = snapshot.pages.getOrNull(currentDesktopPage).orEmpty()
-            val grid = GridLayout(this).apply {
-                columnCount = 3
-                rowCount = 4
-                useDefaultMargins = false
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            }
-            pageApps.forEach { app ->
-                val label = try {
-                    packageManager.getApplicationLabel(packageManager.getApplicationInfo(app.packageName, 0)).toString()
-                } catch (_: Exception) { app.packageName }
-                val cell = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    setPadding(dp(5), dp(8), dp(5), dp(8))
-                    background = rounded(white, 17f, Color.rgb(226, 233, 243))
-                    isClickable = true
-                    isFocusable = true
-                    isSoundEffectsEnabled = true
-                    contentDescription = "$label. Aplicativo na página ${currentDesktopPage + 1}. Toque duas vezes para abrir. Pressione e segure e arraste para outra página."
-                    setOnClickListener { launchDesktopApp(app.packageName) }
-                    setOnLongClickListener { draggedView ->
-                        val clip = android.content.ClipData.newPlainText("android_space_app", app.packageName)
-                        draggedView.startDragAndDrop(clip, View.DragShadowBuilder(draggedView), app.packageName, 0)
-                    }
-                    setOnDragListener { _, event ->
-                        when (event.action) {
-                            android.view.DragEvent.ACTION_DRAG_STARTED -> true
-                            android.view.DragEvent.ACTION_DROP -> {
-                                val draggedPackage = event.localState as? String
-                                if (draggedPackage != null && workspace.moveBefore(draggedPackage, app.packageName)) {
-                                    currentDesktopPage = workspace.snapshot().pages.indexOfFirst { page ->
-                                        page.any { it.packageName == draggedPackage }
-                                    }.coerceAtLeast(0)
-                                    showHome()
-                                    content.announceForAccessibility("Aplicativo reposicionado na tela inicial.")
-                                }
-                                true
-                            }
-                            else -> true
-                        }
-                    }
-                }
-                val iconView = TextView(this).apply {
-                    text = "●"
-                    textSize = 24f
-                    gravity = Gravity.CENTER
-                    setTextColor(blue)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    try {
-                        setCompoundDrawablesWithIntrinsicBounds(null, packageManager.getApplicationIcon(app.packageName), null, null)
-                        compoundDrawablePadding = dp(2)
-                    } catch (_: Exception) {}
-                }
-                cell.addView(iconView, LinearLayout.LayoutParams(dp(52), dp(52)))
-                cell.addView(TextView(this).apply {
-                    text = label
-                    textSize = 11f
-                    maxLines = 2
-                    gravity = Gravity.CENTER
-                    setTextColor(ink)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                })
-                cell.addView(Button(this).apply {
-                    text = "Ações"
-                    contentDescription = "Ações para $label"
-                    textSize = 10f
-                    minHeight = dp(30)
-                    setPadding(dp(4), 0, dp(4), 0)
-                    setOnClickListener { showDesktopAppActions(app.packageName, label) }
-                }, LinearLayout.LayoutParams(-1, dp(34)))
-                val params = GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = dp(124)
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    setMargins(dp(3), dp(3), dp(3), dp(3))
-                }
-                grid.addView(cell, params)
-            }
-            grid.setOnDragListener { _, event ->
-                when (event.action) {
-                    android.view.DragEvent.ACTION_DRAG_STARTED -> true
-                    android.view.DragEvent.ACTION_DROP -> {
-                        val packageName = event.localState as? String
-                        if (packageName != null && workspace.moveToPage(packageName, currentDesktopPage)) {
-                            currentDesktopPage = workspace.snapshot().pages.indexOfFirst { page -> page.any { it.packageName == packageName } }.coerceAtLeast(0)
-                            showHome()
-                        }
-                        true
-                    }
-                    else -> true
-                }
-            }
-            content.addView(grid, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
-            val pager = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                setPadding(0, dp(14), 0, dp(10))
-            }
+        }
+
+        if (pageCount > 1) {
+            val pager = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(12)) }
             val previous = Button(this).apply {
-                text = "Página anterior"
-                contentDescription = "Ir para a página anterior"
-                isEnabled = currentDesktopPage > 0
-                setOnClickListener {
-                    currentDesktopPage--
-                    showHome()
-                    content.announceForAccessibility("Tela inicial, página ${currentDesktopPage + 1} de ${snapshot.pageCount}")
-                }
+                text = "Página anterior"; contentDescription = "Ir para a página anterior de aplicativos"
+                setAllCaps(false); isEnabled = currentDesktopPage > 0; minHeight = dp(54)
+                setOnClickListener { currentDesktopPage--; showHome(); content.announceForAccessibility("Página ${currentDesktopPage + 1} de $pageCount.") }
             }
             val next = Button(this).apply {
-                text = "Próxima página"
-                contentDescription = "Ir para a próxima página"
-                isEnabled = currentDesktopPage < snapshot.pageCount - 1
-                setOnClickListener {
-                    currentDesktopPage++
-                    showHome()
-                    content.announceForAccessibility("Tela inicial, página ${currentDesktopPage + 1} de ${snapshot.pageCount}")
-                }
+                text = "Próxima página"; contentDescription = "Ir para a próxima página de aplicativos"
+                setAllCaps(false); isEnabled = currentDesktopPage < pageCount - 1; minHeight = dp(54)
+                setOnClickListener { currentDesktopPage++; showHome(); content.announceForAccessibility("Página ${currentDesktopPage + 1} de $pageCount.") }
             }
             attachPageDropTarget(previous, currentDesktopPage - 1)
-            attachPageDropTarget(next, if (currentDesktopPage < snapshot.pageCount - 1) currentDesktopPage + 1 else -1)
+            attachPageDropTarget(next, if (currentDesktopPage < pageCount - 1) currentDesktopPage + 1 else -1)
             pager.addView(previous, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             pager.addView(next, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             content.addView(pager)
         }
-        val briefingPrefs = getSharedPreferences(DailyBriefingReceiver.PREFS, MODE_PRIVATE)
-        if (briefingPrefs.getBoolean("show_weather_on_desktop", true)) {
-            briefingPrefs.getString(DailyBriefingReceiver.KEY_LAST_WEATHER, null)?.takeIf { it.isNotBlank() }?.let { weatherText ->
-                val weatherCard = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(16), dp(14), dp(16), dp(14))
-                    background = rounded(Color.rgb(231, 239, 252), 18f)
-                    contentDescription = "Previsão do tempo. $weatherText"
-                }
-                weatherCard.addView(TextView(this).apply {
-                    text = "PREVISÃO DO TEMPO"
-                    textSize = 12f
-                    setTypeface(null, Typeface.BOLD)
-                    setTextColor(blue)
-                })
-                weatherCard.addView(TextView(this).apply {
-                    text = weatherText
-                    textSize = 14f
-                    setTextColor(ink)
-                    setPadding(0, dp(6), 0, 0)
-                })
-                content.addView(weatherCard, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(8)
-                })
+
+        val prefs = getSharedPreferences(DailyBriefingReceiver.PREFS, MODE_PRIVATE)
+        if (prefs.getBoolean("show_weather_on_desktop", true)) {
+            prefs.getString(DailyBriefingReceiver.KEY_LAST_WEATHER, null)?.takeIf { it.isNotBlank() }?.let { weather ->
+                sectionTitle("Previsão do tempo")
+                content.addView(TextView(this).apply {
+                    text = weather; textSize = 15f; setTextColor(ink); setPadding(dp(16), dp(16), dp(16), dp(16))
+                    background = rounded(white, 18f, Color.rgb(222, 230, 222)); contentDescription = "Resumo da previsão do tempo. $weather"
+                }, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) })
             }
         }
-        if (briefingPrefs.getBoolean("show_news_on_desktop", true)) {
-            briefingPrefs.getString(DailyBriefingReceiver.KEY_LAST_NEWS, null)?.takeIf { it.isNotBlank() }?.let { newsText ->
-                addInfoCard("Notícias do dia", newsText)
+        if (prefs.getBoolean("show_news_on_desktop", true)) {
+            prefs.getString(DailyBriefingReceiver.KEY_LAST_NEWS, null)?.takeIf { it.isNotBlank() }?.let { news ->
+                sectionTitle("Notícias do dia")
+                content.addView(TextView(this).apply {
+                    text = news; textSize = 15f; setTextColor(ink); setPadding(dp(16), dp(16), dp(16), dp(16))
+                    background = rounded(white, 18f, Color.rgb(222, 230, 222)); contentDescription = "Resumo das notícias do dia. $news"
+                }, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) })
             }
         }
-        val hint = TextView(this).apply {
-            text = "Dica: pressione e segure um aplicativo para mover, remover da área de trabalho ou desinstalar."
-            textSize = 13f
-            setTextColor(muted)
-            setPadding(dp(4), dp(8), dp(4), dp(8))
-        }
-        content.addView(hint)
+
+        content.addView(TextView(this).apply {
+            text = "Android Space • Tecnologia com propósito. Para organizar seus atalhos, use Personalizar tela inicial e Organizar favoritos."
+            textSize = 13f; setTextColor(muted); setPadding(dp(4), dp(18), dp(4), dp(12)); contentDescription = text.toString()
+        })
         buildBottomNavigation()
+        content.post { content.announceForAccessibility("Tela inicial atualizada. Acesso rápido, favoritos e seus aplicativos.") }
     }
 
     private fun attachPageDropTarget(target: View, targetPage: Int) {
