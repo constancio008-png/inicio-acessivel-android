@@ -25,7 +25,7 @@ class SendFlyCompanionActivity : Activity() {
     private val gold = Color.rgb(179, 128, 39)
     private val ink = Color.rgb(28, 48, 39)
     private val muted = Color.rgb(91, 108, 96)
-    private val background = Color.rgb(244, 247, 242)
+    private val pageBackground = Color.rgb(244, 247, 242)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,7 +42,7 @@ class SendFlyCompanionActivity : Activity() {
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(pageBackground)
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -122,7 +122,7 @@ class SendFlyCompanionActivity : Activity() {
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(15), dp(14), dp(15), dp(14))
-        background = rounded(Color.WHITE, 19f, Color.rgb(222, 231, 222))
+        background = rounded(Color.WHITE, 19, Color.rgb(222, 231, 222))
     }
 
     private fun label(value: String, size: Int, color: Int, bold: Boolean = false) = TextView(this).apply {
@@ -148,7 +148,7 @@ class SendFlyCompanionActivity : Activity() {
         minHeight = dp(54)
         minimumHeight = dp(54)
         setTextColor(green)
-        background = rounded(Color.rgb(240, 246, 239), 14f, Color.rgb(215, 227, 215))
+        background = rounded(Color.rgb(240, 246, 239), 14, Color.rgb(215, 227, 215))
         isFocusable = true
         isSoundEffectsEnabled = true
         setOnClickListener { playSoundEffect(android.view.SoundEffectConstants.CLICK); action() }
