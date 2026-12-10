@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-reforma-total-acessibilidade-tela-inicial-20261210",
+      "active": true,
+      "title": "🛠️♿ Agora é TUDO mesmo: a tela inicial vai passar por uma reforma!",
+      "message": "😂 Calma, pessoal… quando a gente diz TUDO, é T-U-D-O! Pode até soletrar junto!\\n\\nOs novos botões foram só o aquecimento. Agora o nosso objetivo é redesenhar a tela inicial inteira do Android Space, de ponta a ponta. Não queremos apenas acrescentar mais alguns atalhos e chamar isso de novidade. Queremos repensar a experiência completa!\\n\\n♿ A acessibilidade será o ponto de partida: navegação com TalkBack, ordem de foco, nomes e descrições dos elementos, leitura clara das informações, áreas de toque, gestos, retorno sonoro e comportamento dos controles. Cada parte da tela deverá fazer sentido para quem usa o aparelho sem depender da visão — e também oferecer uma experiência confortável para quem tem baixa visão.\\n\\n✨ A organização, os cartões, os menus, os atalhos e a apresentação das informações também entrarão nessa transformação. A ideia é construir uma tela inicial mais inteligente, organizada, bonita e realmente acessível.\\n\\nE fica a promessa: não vamos trocar só a cor dos botões e dizer que fizemos uma reforma! 😂 É para abrir a caixa de ferramentas e mexer em tudo, tudo, T-U-D-O!\\n\\n🚧 Isso é um objetivo de desenvolvimento, não um anúncio de que a reformulação já está pronta. Vamos construir e testar por etapas, com atenção especial à experiência real de pessoas cegas e com baixa visão.\\n\\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\\nArthur Technology Group Ltd. 💙\\nToque em Entendi para fechar este aviso."
+    },
+    {
       "id": "android-space-50-natal-chegando-20261210",
       "active": true,
       "title": "🎄🚀 O Android Space 5.0 Natal está chegando!",
