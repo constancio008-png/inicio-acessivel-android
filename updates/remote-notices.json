@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-54-nova-fundacao-compose-20261210",
+      "active": true,
+      "title": "🏗️🚀 Android Space 5.4: vamos trocar a fundação da casa!",
+      "message": "🚧 ATENÇÃO, GALERA! A próxima grande transformação do Android Space já tem nome: versão 5.4! 💙\n\nDesta vez, não estamos falando de acrescentar um botão, mudar uma tela ou dar uma repaginada na aparência. Vamos mexer na fundação da casa inteira!\n\n🏗️ O Android Space está sendo preparado para uma mudança completa de arquitetura, adotando Jetpack Compose como base da experiência. Isso significa reconstruir a estrutura das telas, a navegação e os componentes para que todo o aplicativo siga uma fundação moderna e integrada.\n\n♿ E a acessibilidade não será um acabamento colocado no final: ela fará parte dessa nova estrutura desde o começo. Queremos uma experiência muito mais cuidadosa com TalkBack, leitura dos elementos, ações, foco, navegação e interação.\n\n✨ Nossa intenção é que essa transformação chegue como uma grande atualização completa — não uma versão em que só uma tela esteja na arquitetura nova enquanto o restante continua na antiga.\n\nCalma que ainda estamos trabalhando! A versão 5.4 está em desenvolvimento, e tudo precisará passar por testes antes de ser liberado. Por enquanto, não é necessário fazer nada nem instalar arquivos por fora. Vamos avisar quando houver novidades e quando a atualização estiver pronta.\n\nPreparem-se: não é uma pintura nova. É reforma na estrutura, troca da fundação e uma casa inteira sendo reconstruída! 😂🏗️\n\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\nArthur Technology Group Ltd. 💙\nToque em Entendi para fechar este aviso."
+    },
+    {
       "id": "android-space-reforma-total-acessibilidade-tela-inicial-20261210",
       "active": true,
       "title": "🛠️♿ Agora é TUDO mesmo: a tela inicial vai passar por uma reforma!",
