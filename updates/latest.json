@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 26,
+  "versionCode": 27,
   "versionName": "5.0 Natal",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-146/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-146",
-  "sha256": "1a2df550f06224be2c4b2af620bc1b4651bb1310ed80fd8e7e922c55f5b20de7",
-  "publishedAt": "2026-12-10T13:41:47Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-149/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-149",
+  "sha256": "78aa248094653fffc70d622e51e2f4c14d1bbae8b845ea63e9872cee1bdff1da",
+  "publishedAt": "2026-12-10T13:50:47Z",
   "changelog": "Android Space 5.0 Natal (código 26): nova edição natalina com identidade visual renovada em tons de verde e dourado; assistente Grok Cloud, com chave de API fornecida pelo próprio usuário e armazenamento criptografado no dispositivo; acesso integrado ao SendFly; melhorias de navegação e acessibilidade. A chave Grok não é incluída no APK nem enviada ao repositório. Assinatura permanente validada nesta publicação."
 }
