@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 29,
-  "versionName": "5.2 Quartos Renovados",
+  "versionCode": 30,
+  "versionName": "5.3 Groq Cloud",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-164/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-164",
-  "sha256": "c0404f1af793adc2b9cf574fc5994796b7aaf6ccab54f8aa2771cfa157394268",
-  "publishedAt": "2026-12-10T15:44:53Z",
-  "changelog": "Android Space 5.2 Quartos Renovados (código 29): Assistente Grok com interface redesenhada, botão para obter chave no console oficial da xAI, armazenamento protegido da chave no Android Keystore, consulta e seleção dos modelos disponíveis na conta, ditado por voz e leitura em voz alta das respostas. SendFly ganha uma tela companheira própria no Android Space, com estado de instalação, abertura do leitor, acesso às configurações de acessibilidade e links para o projeto e download oficial. Inclui orientação para permitir configurações restritas no Android 13 ou superior, se necessário. Assinatura permanente validada."
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-168/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-168",
+  "sha256": "22db8c92fba14f992e42f19276d6d7431bf3aca0766ec6718dde8ea5cd37a89a",
+  "publishedAt": "2026-12-10T15:47:27Z",
+  "changelog": "Android Space 5.3 Groq Cloud (código 30): o assistente de IA passa a usar a Groq Cloud no lugar da API xAI. O botão de criação de chave abre diretamente https://console.groq.com/keys; as chaves Groq (gsk_) são protegidas pelo Android Keystore. Consulta de modelos ativos pela API oficial da Groq, seleção persistente e conversas pelo endpoint compatível com OpenAI. Ditado por voz e leitura em voz alta mantidos. A assinatura permanente e os demais recursos do aplicativo são preservados."
 }
