@@ -195,7 +195,8 @@ fun AndroidSpaceApp(openUpdatesOnStart: Boolean = false) {
                 "utilities" -> "Utilitários"
                 "settings" -> "Configurações"
                 "updates" -> "Central de atualizações"
-                else -> "Tela inicial do Android Space"\n            } }
+                else -> "Tela inicial do Android Space"
+            } }
         ) {
             composable("home") { HomeScreen(
                 onApps = { nav.navigate("apps") },
