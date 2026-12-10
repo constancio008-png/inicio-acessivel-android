@@ -17,8 +17,8 @@ android {
         applicationId = "br.com.arquivosacessiveis"
         minSdk = 26
         targetSdk = 35
-        versionCode = 29
-        versionName = "5.2 Quartos Renovados"
+        versionCode = 30
+        versionName = "5.3 Groq Cloud"
     }
 
     signingConfigs {
