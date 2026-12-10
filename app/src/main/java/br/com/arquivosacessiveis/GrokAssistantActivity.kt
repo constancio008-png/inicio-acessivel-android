@@ -63,7 +63,7 @@ class GrokAssistantActivity : Activity() {
         window.navigationBarColor = green
         buildScreen()
         speech = TextToSpeech(this) { result ->
-            if (result == TextToSpeech.SUCCESS) speech?.language = Locale("pt", "BR")
+            if (result == TextToSpeech.SUCCESS) speech?.setLanguage(Locale("pt", "BR"))
         }
         if (readApiKey().isNotBlank()) loadModels()
     }
