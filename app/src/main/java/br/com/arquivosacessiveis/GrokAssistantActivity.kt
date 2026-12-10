@@ -181,7 +181,7 @@ class GrokAssistantActivity : Activity() {
         }
         input = EditText(this).apply {
             hint = "Escreva sua mensagem para a Groq Cloud"
-            contentDescription = "Campo de mensagem para conversar com o assistente Grok"
+            contentDescription = "Campo de mensagem para conversar com o assistente da Groq Cloud"
             minLines = 2
             maxLines = 4
             textSize = 16f
