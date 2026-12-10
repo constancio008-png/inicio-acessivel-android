@@ -34,7 +34,7 @@ import javax.crypto.spec.GCMParameterSpec
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 
-/** Assistente Grok do Android Space. A chave é cifrada localmente com Android Keystore. */
+/** Assistente de IA Groq Cloud do Android Space. A chave é cifrada localmente com Android Keystore. */
 class GrokAssistantActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var conversation: LinearLayout
@@ -43,13 +43,13 @@ class GrokAssistantActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var modelSpinner: Spinner
     private lateinit var modelStatus: TextView
-    private val models = mutableListOf("grok-4.7")
+    private val models = mutableListOf("openai/gpt-oss-20b")
     private var history = JSONArray()
     private var loadingModels = false
     private var requestRunning = false
     private var speech: TextToSpeech? = null
     private var lastAnswer = ""
-    private val prefs by lazy { getSharedPreferences("android_space_grok", MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences("android_space_groq", MODE_PRIVATE) }
     private val bg = Color.rgb(244, 247, 242)
     private val green = Color.rgb(9, 54, 40)
     private val green2 = Color.rgb(21, 91, 65)
@@ -84,7 +84,7 @@ class GrokAssistantActivity : Activity() {
         page.addView(text("ANDROID SPACE  /  INTELIGÊNCIA", 12, gold, true).apply {
             contentDescription = "Android Space. Área de inteligência artificial."
         })
-        page.addView(text("Grok Assistente", 29, green, true).apply {
+        page.addView(text("Assistente Groq Cloud", 29, green, true).apply {
             setPadding(0, dp(5), 0, dp(3))
             heading(this)
         })
@@ -99,25 +99,25 @@ class GrokAssistantActivity : Activity() {
         page.addView(intro, marginBottom(12))
 
         val keyCard = card()
-        keyCard.addView(text("Sua chave Grok Cloud", 18, green, true))
+        keyCard.addView(text("Sua chave Groq Cloud", 18, green, true))
         keyInput = EditText(this).apply {
-            hint = "Cole sua chave de API (xai-...)"
-            contentDescription = "Campo protegido para inserir ou substituir sua chave de API Grok"
+            hint = "Cole sua chave de API (gsk_...)"
+            contentDescription = "Campo protegido para inserir ou substituir sua chave de API Groq Cloud"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             isSingleLine = true
             textSize = 16f
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         keyCard.addView(keyInput, marginBottom(8))
-        keyCard.addView(actionButton("Obter chave Grok", "Abrir o console oficial da xAI para criar uma chave de API") {
-            openUrl("https://console.x.ai/")
+        keyCard.addView(actionButton("Obter API Key Groq Cloud", "Abrir a página oficial de API Keys da Groq Cloud") {
+            openUrl("https://console.groq.com/keys")
         }, marginBottom(7))
         keyCard.addView(actionButton("Salvar e proteger chave", "Criptografar e guardar a chave neste aparelho") { saveKey() }, marginBottom(7))
-        keyCard.addView(actionButton("Testar conexão", "Verificar se a chave consegue acessar a API Grok") { testConnection() }, marginBottom(7))
+        keyCard.addView(actionButton("Testar conexão", "Verificar se a chave consegue acessar a API Groq Cloud") { testConnection() }, marginBottom(7))
         keyCard.addView(actionButton("Apagar chave salva", "Excluir a chave protegida deste aparelho") {
-            prefs.edit().remove("encrypted_api_key").apply()
+            prefs.edit().remove("encrypted_groq_api_key").apply()
             keyInput.text.clear()
-            status.text = "Nenhuma chave configurada."
+            status.text = "Nenhuma chave Groq configurada."
             announce("A chave salva foi apagada deste aparelho.")
         })
         status = text(if (readApiKey().isBlank()) "Configuração pendente. Adicione sua chave para começar." else "Chave protegida neste aparelho.", 14, green2, true)
@@ -128,11 +128,11 @@ class GrokAssistantActivity : Activity() {
 
         val modelCard = card()
         modelCard.addView(text("Escolha seu modelo", 19, green, true))
-        modelCard.addView(text("Os modelos disponíveis são consultados na sua conta xAI. A disponibilidade pode variar conforme sua conta.", 14, muted).apply {
+        modelCard.addView(text("Os modelos ativos são consultados diretamente na Groq Cloud. A disponibilidade pode variar conforme sua conta.", 14, muted).apply {
             setPadding(0, dp(4), 0, dp(8))
         })
         modelSpinner = Spinner(this).apply {
-            contentDescription = "Seletor de modelo Grok. Escolha o modelo que responderá às mensagens."
+            contentDescription = "Seletor de modelo Groq Cloud. Escolha o modelo que responderá às mensagens."
             isFocusable = true
             isFocusableInTouchMode = true
         }
@@ -253,25 +253,25 @@ class GrokAssistantActivity : Activity() {
 
     private fun saveKey() {
         val key = keyInput.text.toString().trim()
-        if (!key.startsWith("xai-") || key.length < 20) {
-            announce("A chave não parece válida. Confira se copiou a chave Grok Cloud completa.")
+        if (!key.startsWith("gsk_") || key.length < 20) {
+            announce("A chave não parece válida. Confira se copiou a API Key Groq Cloud completa, que começa com gsk_. ")
             return
         }
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
             val encrypted = cipher.doFinal(key.toByteArray(Charsets.UTF_8))
-            prefs.edit().putString("encrypted_api_key", Base64.getEncoder().encodeToString(cipher.iv + encrypted)).apply()
+            prefs.edit().putString("encrypted_groq_api_key", Base64.getEncoder().encodeToString(cipher.iv + encrypted)).apply()
             keyInput.text.clear()
             status.text = "Chave protegida e salva neste aparelho."
             status.contentDescription = status.text.toString()
-            announce("Chave Grok salva com proteção do Android.")
+            announce("Chave Groq Cloud salva com proteção do Android.")
             loadModels()
         } catch (_: Exception) { announce("Não foi possível proteger a chave neste aparelho.") }
     }
 
     private fun readApiKey(): String {
-        val packedText = prefs.getString("encrypted_api_key", null) ?: return ""
+        val packedText = prefs.getString("encrypted_groq_api_key", null) ?: return ""
         return try {
             val packed = Base64.getDecoder().decode(packedText)
             val iv = packed.copyOfRange(0, 12)
@@ -296,11 +296,11 @@ class GrokAssistantActivity : Activity() {
     private fun testConnection() {
         if (keyInput.text.isNotBlank()) saveKey()
         val key = readApiKey()
-        if (key.isBlank()) { announce("Adicione e salve sua chave Grok antes de testar."); return }
-        requestGrok(key, "Responda somente: Conexão com o Grok Cloud funcionando.", true)
+        if (key.isBlank()) { announce("Adicione e salve sua chave Groq Cloud antes de testar."); return }
+        requestGroq(key, "Responda somente: Conexão com a Groq Cloud funcionando.", true)
     }
 
-    private fun selectedModel() = prefs.getString("selected_model", "grok-4.7") ?: "grok-4.7"
+    private fun selectedModel() = prefs.getString("groq_selected_model", "openai/gpt-oss-20b") ?: "grok-4.7"
 
     private fun updateModelSpinner() {
         if (!::modelSpinner.isInitialized) return
@@ -314,7 +314,7 @@ class GrokAssistantActivity : Activity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 models.getOrNull(position)?.let {
-                    prefs.edit().putString("selected_model", it).apply()
+                    prefs.edit().putString("groq_selected_model", it).apply()
                     if (::modelStatus.isInitialized) modelStatus.text = "Modelo selecionado: $it"
                 }
             }
@@ -323,14 +323,14 @@ class GrokAssistantActivity : Activity() {
 
     private fun loadModels() {
         val key = readApiKey()
-        if (key.isBlank()) { announce("Salve sua chave Grok para consultar os modelos disponíveis."); return }
+        if (key.isBlank()) { announce("Salve sua chave Groq Cloud para consultar os modelos disponíveis."); return }
         if (loadingModels) return
         loadingModels = true
         modelStatus.text = "Consultando os modelos da sua conta..."
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL("https://api.x.ai/v1/models").openConnection() as HttpURLConnection).apply {
+                connection = (URL("https://api.groq.com/openai/v1/models").openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 15000
                     readTimeout = 30000
@@ -345,13 +345,13 @@ class GrokAssistantActivity : Activity() {
                 val found = mutableListOf<String>()
                 for (i in 0 until data.length()) {
                     val id = data.optJSONObject(i)?.optString("id").orEmpty()
-                    if (id.startsWith("grok-") && !id.contains("imagine") && !id.contains("voice")) found.add(id)
+                    if (id.isNotBlank() && !id.contains("whisper") && !id.contains("guard") && !id.contains("safeguard") && !id.contains("speech")) found.add(id)
                 }
                 if (found.isEmpty()) throw IllegalStateException("A conta não retornou modelos de texto disponíveis.")
                 runOnUiThread {
                     models.clear()
                     models.addAll(found.distinct().sorted())
-                    if (!models.contains(selectedModel())) prefs.edit().putString("selected_model", models.first()).apply()
+                    if (!models.contains(selectedModel())) prefs.edit().putString("groq_selected_model", models.first()).apply()
                     updateModelSpinner()
                     modelStatus.text = "${models.size} modelos disponíveis para sua chave."
                     announce("Lista de modelos atualizada. ${models.size} modelos disponíveis.")
@@ -371,24 +371,24 @@ class GrokAssistantActivity : Activity() {
     private fun sendMessage() {
         val message = input.text.toString().trim()
         val key = readApiKey()
-        if (key.isBlank()) { announce("Primeiro, adicione e salve sua chave Grok."); return }
+        if (key.isBlank()) { announce("Primeiro, adicione e salve sua chave Groq Cloud."); return }
         if (message.isBlank()) { announce("Digite uma mensagem antes de enviar."); return }
         if (requestRunning) { announce("Aguarde a resposta anterior terminar."); return }
         input.text.clear()
         addMessage("Você", message)
         history.put(JSONObject().put("role", "user").put("content", message))
-        requestGrok(key, message, false)
+        requestGroq(key, message, false)
     }
 
-    private fun requestGrok(key: String, message: String, isTest: Boolean) {
+    private fun requestGroq(key: String, message: String, isTest: Boolean) {
         if (requestRunning) return
         requestRunning = true
-        status.text = "Conectando ao Grok Cloud..."
+        status.text = "Conectando à Groq Cloud..."
         announce("Enviando mensagem para ${selectedModel()}. Aguarde.")
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL("https://api.x.ai/v1/chat/completions").openConnection() as HttpURLConnection).apply {
+                connection = (URL("https://api.groq.com/openai/v1/chat/completions").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 20000
                     readTimeout = 90000
@@ -409,28 +409,28 @@ class GrokAssistantActivity : Activity() {
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                 val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                if (code !in 200..299) throw IllegalStateException("O servidor Grok retornou HTTP $code. Confira sua chave, o modelo selecionado e os créditos da API.")
+                if (code !in 200..299) throw IllegalStateException("A Groq Cloud retornou HTTP $code. Confira sua API Key, o modelo selecionado e os limites da sua conta.")
                 val answer = JSONObject(body).optJSONArray("choices")?.optJSONObject(0)
                     ?.optJSONObject("message")?.optString("content").orEmpty()
-                if (answer.isBlank()) throw IllegalStateException("O Grok respondeu, mas não retornou texto.")
+                if (answer.isBlank()) throw IllegalStateException("A Groq Cloud respondeu, mas não retornou texto.")
                 runOnUiThread {
                     if (isTest) {
-                        status.text = "Conexão confirmada com o Grok Cloud."
-                        announce("Conexão com o Grok Cloud funcionando.")
+                        status.text = "Conexão confirmada com a Groq Cloud."
+                        announce("Conexão com a Groq Cloud funcionando.")
                     } else {
                         history.put(JSONObject().put("role", "assistant").put("content", answer))
                         lastAnswer = answer
-                        addMessage("Grok", answer)
+                        addMessage("Groq Cloud", answer)
                         status.text = "Conectado. Modelo: ${selectedModel()}."
-                        announce("Resposta do Grok recebida.")
+                        announce("Resposta da Groq Cloud recebida.")
                     }
                 }
             } catch (error: Exception) {
                 runOnUiThread {
                     val detail = error.message ?: "Verifique sua conexão com a internet."
-                    status.text = "Não foi possível conectar ao Grok."
+                    status.text = "Não foi possível conectar à Groq Cloud."
                     if (!isTest) addMessage("Aviso", detail)
-                    announce("Falha na conexão com o Grok. $detail")
+                    announce("Falha na conexão com a Groq Cloud. $detail")
                 }
             } finally {
                 connection?.disconnect()
@@ -445,7 +445,7 @@ class GrokAssistantActivity : Activity() {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale sua mensagem para o Grok")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale sua mensagem para o assistente")
             }
             @Suppress("DEPRECATION")
             startActivityForResult(intent, REQUEST_VOICE_INPUT)
@@ -469,7 +469,7 @@ class GrokAssistantActivity : Activity() {
 
     private fun speakLastAnswer() {
         if (lastAnswer.isBlank()) {
-            announce("Ainda não há uma resposta do Grok para ouvir.")
+            announce("Ainda não há uma resposta do assistente para ouvir.")
             return
         }
         val engine = speech
@@ -479,7 +479,7 @@ class GrokAssistantActivity : Activity() {
         }
         val result = engine.speak(lastAnswer, TextToSpeech.QUEUE_FLUSH, null, "android-space-grok-answer")
         if (result == TextToSpeech.ERROR) announce("Não foi possível reproduzir a resposta em voz alta.")
-        else announce("Lendo a última resposta do Grok.")
+        else announce("Lendo a última resposta do assistente.")
     }
 
     override fun onDestroy() {
@@ -508,5 +508,5 @@ class GrokAssistantActivity : Activity() {
         if (::root.isInitialized) root.announceForAccessibility(message)
     }
 
-    companion object { private const val KEY_ALIAS = "android_space_grok_api_key_aes"; private const val REQUEST_VOICE_INPUT = 4102 }
+    companion object { private const val KEY_ALIAS = "android_space_groq_api_key_aes"; private const val REQUEST_VOICE_INPUT = 4102 }
 }
