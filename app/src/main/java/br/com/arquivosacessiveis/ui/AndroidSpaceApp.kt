@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -45,6 +48,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -52,7 +61,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import br.com.arquivosacessiveis.GrokAssistantActivity
-import br.com.arquivosacessiveis.LauncherActivity
+import br.com.arquivosacessiveis.ComposeLauncherActivity
 import br.com.arquivosacessiveis.MainActivity
 import br.com.arquivosacessiveis.SendFlyCompanionActivity
 
@@ -64,17 +73,73 @@ private val destinations = listOf(
     Destination("settings", "Configurações", "Configurar e conhecer o Android Space", "☷")
 )
 
+private data class RemoteNotice(val id: String, val title: String, val message: String)
+private data class RemoteUpdate(
+    val versionCode: Long,
+    val versionName: String,
+    val changelog: String,
+    val downloadUrl: String,
+    val releaseNotesUrl: String
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AndroidSpaceApp(openUpdatesOnStart: Boolean = false) {
     val context = LocalContext.current
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
-    LaunchedEffect(openUpdatesOnStart) {
-        if (openUpdatesOnStart) context.startActivity(
-            Intent(context, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_OPEN_UPDATES, true)
+    var notice by remember { mutableStateOf<RemoteNotice?>(null) }
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("inicio_acessivel_remote", android.content.Context.MODE_PRIVATE)
+        while (true) {
+            if (notice == null) {
+                val next = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val connection = (URL("https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/remote-notices.json").openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 12000
+                            readTimeout = 12000
+                            setRequestProperty("Cache-Control", "no-cache")
+                        }
+                        try {
+                            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                            val array = json.optJSONArray("notices")
+                            var found: RemoteNotice? = null
+                            if (array != null) for (i in 0 until array.length()) {
+                                val item = array.optJSONObject(i) ?: continue
+                                val id = item.optString("id").trim()
+                                if (item.optBoolean("active", true) && id.isNotBlank() &&
+                                    item.optString("message").isNotBlank() &&
+                                    !prefs.getBoolean("notice_seen_$id", false)) {
+                                    found = RemoteNotice(id, item.optString("title", "Aviso do Android Space"), item.optString("message"))
+                                    break
+                                }
+                            }
+                            found
+                        } finally { connection.disconnect() }
+                    }.getOrNull()
+                }
+                if (next != null) notice = next
+            }
+            delay(60_000)
+        }
+    }
+
+    if (notice != null) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text(notice!!.title) },
+            text = { Text(notice!!.message) },
+            confirmButton = {
+                Button(onClick = {
+                    context.getSharedPreferences("inicio_acessivel_remote", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("notice_seen_${notice!!.id}", true).apply()
+                    notice = null
+                }) { Text("Entendi") }
+            }
         )
     }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -112,13 +177,17 @@ fun AndroidSpaceApp(openUpdatesOnStart: Boolean = false) {
             }
         }
     ) { padding ->
-        NavHost(navController = nav, startDestination = "home", modifier = Modifier.padding(padding)) {
+        NavHost(
+            navController = nav,
+            startDestination = if (openUpdatesOnStart) "updates" else "home",
+            modifier = Modifier.padding(padding)
+        ) {
             composable("home") { HomeScreen(
                 onApps = { nav.navigate("apps") },
                 onAssistant = { context.startActivity(Intent(context, GrokAssistantActivity::class.java)) },
                 onSendFly = { context.startActivity(Intent(context, SendFlyCompanionActivity::class.java)) },
                 onFiles = { context.startActivity(Intent(context, MainActivity::class.java)) },
-                onUpdates = { context.startActivity(Intent(context, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_OPEN_UPDATES, true)) },
+                onUpdates = { nav.navigate("updates") },
                 onAccessibility = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             ) }
             composable("apps") { AppsScreen() }
@@ -131,8 +200,95 @@ fun AndroidSpaceApp(openUpdatesOnStart: Boolean = false) {
             composable("settings") { SettingsScreen(
                 onAccessibility = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                 onAppInfo = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) },
-                onUpdates = { context.startActivity(Intent(context, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_OPEN_UPDATES, true)) }
+                onUpdates = { nav.navigate("updates") }
             ) }
+            composable("updates") { UpdatesScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+}
+
+@Composable
+private fun UpdatesScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var refreshToken by remember { mutableStateOf(0) }
+    var remote by remember { mutableStateOf<RemoteUpdate?>(null) }
+    var status by remember { mutableStateOf("Aguardando consulta.") }
+    val installedCode = remember {
+        try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        } catch (_: Exception) { 0L }
+    }
+    val installedName = remember {
+        try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "desconhecida" }
+        catch (_: Exception) { "desconhecida" }
+    }
+
+    LaunchedEffect(refreshToken) {
+        status = "Consultando o manifesto oficial..."
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = (URL("https://raw.githubusercontent.com/constancio008-png/inicio-acessivel-android/main/updates/latest.json?nocache=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    setRequestProperty("Cache-Control", "no-cache, no-store")
+                }
+                try {
+                    val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    require(json.optString("appId") == context.packageName) { "O manifesto pertence a outro aplicativo." }
+                    RemoteUpdate(
+                        json.optLong("versionCode"),
+                        json.optString("versionName"),
+                        json.optString("changelog"),
+                        json.optString("downloadUrl"),
+                        json.optString("releaseNotesUrl")
+                    ).also { require(it.versionCode > 0 && it.versionName.isNotBlank()) }
+                } finally { connection.disconnect() }
+            }
+        }
+        remote = result.getOrNull()
+        status = if (remote == null) "Não foi possível consultar o servidor. Verifique a conexão e tente novamente."
+            else "Conectado ao servidor oficial."
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { SectionHeading("Atualizações e comunicados", "Acompanhe a versão instalada e consulte o canal oficial.") }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Versão instalada", fontWeight = FontWeight.Bold)
+                    Text(installedName, style = MaterialTheme.typography.titleLarge)
+                    Text("Código $installedCode", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        val update = remote
+        if (update != null) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Versão anunciada", fontWeight = FontWeight.Bold)
+                        Text(update.versionName, style = MaterialTheme.typography.titleLarge)
+                        Text(if (update.versionCode > installedCode) "Uma versão mais recente está disponível." else "Você está usando a versão mais recente anunciada.")
+                        Text(update.changelog)
+                        if (update.versionCode > installedCode && update.downloadUrl.startsWith("https://")) {
+                            Button(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)))
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Baixar APK oficial pelo GitHub") }
+                        }
+                        if (update.releaseNotesUrl.startsWith("https://")) {
+                            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseNotesUrl))) }) {
+                                Text("Abrir publicação e detalhes")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Button(onClick = { refreshToken++ }, modifier = Modifier.fillMaxWidth()) { Text("Verificar novamente") }
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Voltar") }
         }
     }
 }
