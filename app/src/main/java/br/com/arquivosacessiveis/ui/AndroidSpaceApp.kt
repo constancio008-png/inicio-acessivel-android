@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,6 +65,8 @@ import br.com.arquivosacessiveis.GrokAssistantActivity
 import br.com.arquivosacessiveis.ComposeLauncherActivity
 import br.com.arquivosacessiveis.MainActivity
 import br.com.arquivosacessiveis.SendFlyCompanionActivity
+import br.com.arquivosacessiveis.WorkspaceRepository
+import br.com.arquivosacessiveis.DailyBriefingReceiver
 
 private data class Destination(val route: String, val label: String, val description: String, val symbol: String)
 private val destinations = listOf(
@@ -299,6 +301,30 @@ private fun HomeScreen(
     onApps: () -> Unit, onAssistant: () -> Unit, onSendFly: () -> Unit,
     onFiles: () -> Unit, onUpdates: () -> Unit, onAccessibility: () -> Unit
 ) {
+    val context = LocalContext.current
+    val launchablePackages = remember(context) {
+        try {
+            @Suppress("DEPRECATION")
+            context.packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                .map { it.packageName }
+                .filter { context.packageManager.getLaunchIntentForPackage(it) != null }
+        } catch (_: Exception) { emptyList() }
+    }
+    val workspace = remember(context) {
+        WorkspaceRepository(context).also { it.initializeIfNeeded(launchablePackages) }
+    }
+    var refreshWorkspace by remember { mutableStateOf(0) }
+    var currentPage by remember { mutableStateOf(0) }
+    val snapshot = remember(refreshWorkspace) { workspace.snapshot() }
+    val pageApps = snapshot.pages.getOrNull(currentPage).orEmpty()
+    val briefingPrefs = remember(context) {
+        context.getSharedPreferences(DailyBriefingReceiver.PREFS, android.content.Context.MODE_PRIVATE)
+    }
+    val weather = briefingPrefs.getString(DailyBriefingReceiver.KEY_LAST_WEATHER, null)
+        ?.takeIf { briefingPrefs.getBoolean("show_weather_on_desktop", true) && it.isNotBlank() }
+    val news = briefingPrefs.getString(DailyBriefingReceiver.KEY_LAST_NEWS, null)
+        ?.takeIf { briefingPrefs.getBoolean("show_news_on_desktop", true) && it.isNotBlank() }
+
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
@@ -320,6 +346,54 @@ private fun HomeScreen(
         item { SpaceActionCard("Meus arquivos", "Gerenciar pastas, documentos e arquivos APK", "Abrir o gerenciador de arquivos", "▤", onFiles) }
         item { SpaceActionCard("Atualizações e comunicados", "Consultar a versão e acompanhar os avisos", "Abrir a central de atualizações", "↻", onUpdates) }
         item { SpaceActionCard("Acessibilidade do Android", "Configurar os serviços de acessibilidade do aparelho", "Abrir as configurações de acessibilidade", "◉", onAccessibility) }
+        if (snapshot.dock.isNotEmpty()) {
+            item { SectionHeading("Aplicativos favoritos", "Atalhos fixados no dock da sua área de trabalho.") }
+            items(snapshot.dock, key = { "dock-$it" }) { packageName ->
+                val label = runCatching {
+                    context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(packageName, 0)).toString()
+                }.getOrDefault(packageName)
+                SpaceActionCard(label, "Aplicativo favorito", "Abrir $label", "★") {
+                    context.packageManager.getLaunchIntentForPackage(packageName)?.let(context::startActivity)
+                }
+            }
+        }
+        item {
+            SectionHeading("Sua área de trabalho", if (snapshot.pageCount == 0) "Adicione aplicativos pela gaveta." else
+                "Página ${currentPage + 1} de ${snapshot.pageCount}. Toque em um aplicativo para abrir.")
+        }
+        items(pageApps, key = { "desktop-${it.packageName}" }) { desktopApp ->
+            val label = runCatching {
+                context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(desktopApp.packageName, 0)).toString()
+            }.getOrDefault(desktopApp.packageName)
+            DesktopAppCard(
+                label = label,
+                packageName = desktopApp.packageName,
+                onOpen = {
+                    context.packageManager.getLaunchIntentForPackage(desktopApp.packageName)?.let(context::startActivity)
+                },
+                onRemove = {
+                    workspace.removeFromDesktop(desktopApp.packageName)
+                    currentPage = 0
+                    refreshWorkspace++
+                },
+                onPin = {
+                    workspace.pinToDock(desktopApp.packageName)
+                    refreshWorkspace++
+                }
+            )
+        }
+        if (snapshot.pageCount > 1) {
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { currentPage = (currentPage - 1).coerceAtLeast(0) },
+                        enabled = currentPage > 0, modifier = Modifier.weight(1f)) { Text("Página anterior") }
+                    Button(onClick = { currentPage = (currentPage + 1).coerceAtMost(snapshot.pageCount - 1) },
+                        enabled = currentPage < snapshot.pageCount - 1, modifier = Modifier.weight(1f)) { Text("Próxima página") }
+                }
+            }
+        }
+        if (weather != null) item { InfoSummaryCard("Previsão do tempo", weather) }
+        if (news != null) item { InfoSummaryCard("Notícias do dia", news) }
         item { Text("Arthur Technology Group Ltd.  •  Tecnologia com propósito.",
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp)) }
@@ -327,10 +401,68 @@ private fun HomeScreen(
 }
 
 @Composable
+private fun DesktopAppCard(
+    label: String,
+    packageName: String,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    onPin: () -> Unit
+) {
+    var showActions by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth().combinedClickable(
+            role = Role.Button,
+            onClickLabel = "abrir $label",
+            onLongClickLabel = "mostrar opções de $label",
+            onClick = onOpen,
+            onLongClick = { showActions = true }
+        ).semantics { contentDescription = "$label. Aplicativo da área de trabalho." },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label, fontWeight = FontWeight.SemiBold)
+                Text("Toque duas vezes para abrir. Pressione e segure para ver opções.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.secondary)
+        }
+    }
+    if (showActions) {
+        AlertDialog(
+            onDismissRequest = { showActions = false },
+            title = { Text(label) },
+            text = { Text("Escolha uma ação para este aplicativo.") },
+            confirmButton = {
+                TextButton(onClick = { showActions = false; onPin() }) { Text("Fixar nos favoritos") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { showActions = false; onRemove() }) { Text("Remover") }
+                    TextButton(onClick = { showActions = false }) { Text("Cancelar") }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun InfoSummaryCard(title: String, message: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+            Text(message)
+        }
+    }
+}
+
+@Composable
 private fun AppsScreen() {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    val apps = remember {
+    var refreshWorkspace by remember { mutableStateOf(0) }
+    val workspace = remember(context) { WorkspaceRepository(context) }
+    val apps = remember(context) {
         val pm = context.packageManager
         try {
             @Suppress("DEPRECATION")
@@ -349,11 +481,50 @@ private fun AppsScreen() {
                 supportingText = { Text("Digite o nome do aplicativo que deseja encontrar.") }, singleLine = true
             )
         }
+        item { Text("Toque duas vezes para abrir. Pressione e segure para adicionar à área de trabalho ou aos favoritos.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (matches.isEmpty()) item { Text("Nenhum aplicativo encontrado.", modifier = Modifier.padding(12.dp)) }
         else items(matches, key = { it.packageName }) { app ->
             val label = context.packageManager.getApplicationLabel(app).toString()
-            SpaceActionCard(label, "Aplicativo instalado", "Abrir $label", "●") {
-                context.packageManager.getLaunchIntentForPackage(app.packageName)?.let(context::startActivity)
+            var showActions by remember { mutableStateOf(false) }
+            Card(
+                modifier = Modifier.fillMaxWidth().combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = "abrir $label",
+                    onLongClickLabel = "adicionar $label à área de trabalho",
+                    onClick = { context.packageManager.getLaunchIntentForPackage(app.packageName)?.let(context::startActivity) },
+                    onLongClick = { showActions = true }
+                ).semantics { contentDescription = "$label. Aplicativo instalado." },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.secondary)
+                }
+            }
+            if (showActions) {
+                AlertDialog(
+                    onDismissRequest = { showActions = false },
+                    title = { Text(label) },
+                    text = { Text("Onde deseja colocar este aplicativo?") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            workspace.addToDesktop(app.packageName)
+                            refreshWorkspace++
+                            showActions = false
+                        }) { Text("Adicionar à área de trabalho") }
+                    },
+                    dismissButton = {
+                        Row {
+                            TextButton(onClick = {
+                                workspace.pinToDock(app.packageName)
+                                refreshWorkspace++
+                                showActions = false
+                            }) { Text("Fixar favorito") }
+                            TextButton(onClick = { showActions = false }) { Text("Cancelar") }
+                        }
+                    }
+                )
             }
         }
     }
