@@ -1384,7 +1384,7 @@ class LauncherActivity : ComponentActivity() {
             return
         }
         val openApp = PendingIntent.getActivity(
-            this, 410, Intent(this, LauncherActivity::class.java).putExtra(EXTRA_OPEN_UPDATES, true),
+            this, 410, Intent(this, ComposeLauncherActivity::class.java).putExtra(ComposeLauncherActivity.EXTRA_OPEN_UPDATES, true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, UPDATE_CHANNEL_ID)
