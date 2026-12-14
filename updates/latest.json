@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appId": "br.com.arquivosacessiveis",
-  "versionCode": 30,
-  "versionName": "5.3 Groq Cloud",
+  "versionCode": 31,
+  "versionName": "5.4",
   "minimumSupportedVersionCode": 11,
-  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-168/Inicio-Acessivel.apk",
-  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-168",
-  "sha256": "22db8c92fba14f992e42f19276d6d7431bf3aca0766ec6718dde8ea5cd37a89a",
-  "publishedAt": "2026-12-10T15:47:27Z",
+  "downloadUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/download/build-169/Inicio-Acessivel.apk",
+  "releaseNotesUrl": "https://github.com/constancio008-png/inicio-acessivel-android/releases/tag/build-169",
+  "sha256": "7370da8b27024c2fa02ff107034f8bb017e54d752ab0f4ad547c72c4b8183781",
+  "publishedAt": "2026-12-14T18:37:17Z",
   "changelog": "Android Space 5.3 Groq Cloud (código 30): o assistente de IA passa a usar a Groq Cloud no lugar da API xAI. O botão de criação de chave abre diretamente https://console.groq.com/keys; as chaves Groq (gsk_) são protegidas pelo Android Keystore. Consulta de modelos ativos pela API oficial da Groq, seleção persistente e conversas pelo endpoint compatível com OpenAI. Ditado por voz e leitura em voz alta mantidos. A assinatura permanente e os demais recursos do aplicativo são preservados."
 }
