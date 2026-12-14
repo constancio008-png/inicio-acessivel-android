@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-54-vistoria-certificados-inauguracao-20261214",
+      "active": true,
+      "title": "🏗️🎉 Android Space 5.4: a casa está chegando à fase dos certificados!",
+      "message": "🏗️💙 EI, PESSOAL! A nossa nova casa está cada vez mais perto de ficar pronta!\n\nA fundação do Android Space 5.4 já foi preparada e agora estamos avançando para a etapa de vistoria. Em breve, a casa vai passar pelos certificados de inauguração: vamos conferir se tudo está funcionando, se a estrutura está firme e se a experiência está preparada para receber todo mundo.\n\n🔍 Isso inclui verificar a compilação, testar a navegação e a acessibilidade, conferir a assinatura digital do aplicativo e preparar a publicação oficial.\n\n🚧 Ainda não é a inauguração! Estamos aguardando a conclusão das verificações. Não é necessário instalar nada manualmente por enquanto.\n\nQuando a vistoria for aprovada e o APK oficial estiver pronto, vamos anunciar a abertura das portas e liberar a atualização pelo canal oficial.\n\nEstá quase na hora de receber as chaves da nova casa! 🏡💙\n\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\nArthur Technology Group Ltd.\nToque em Entendi para fechar este aviso."
+    },
+    {
       "id": "android-space-54-fundacao-pronta-20261214",
       "active": true,
       "title": "🏗️💙 Android Space 5.4: a nova fundação da casa está pronta!",
