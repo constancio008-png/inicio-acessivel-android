@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-54-fundacao-pronta-20261214",
+      "active": true,
+      "title": "🏗️💙 Android Space 5.4: a nova fundação da casa está pronta!",
+      "message": "🏗️💙 EI, PESSOAL! Temos uma notícia muito especial sobre o Android Space!\\n\\nA nova fundação da nossa casa está pronta! A versão 5.4 avançou para uma nova arquitetura baseada em Jetpack Compose. É uma etapa muito importante: estamos preparando uma estrutura moderna para reunir a experiência do Android Space em uma base mais consistente.\\n\\n🚧 Mas atenção: fundação pronta não significa inauguração concluída! Agora estamos trabalhando nos acabamentos, na integração dos recursos que já fazem parte do aplicativo, nos testes de acessibilidade e na preparação do APK oficial.\\n\\n♿ A prioridade continua sendo uma experiência cuidadosa para quem utiliza TalkBack e outros recursos de acessibilidade.\\n\\n🔧 Depois das verificações, vamos compilar o APK Release, conferir a assinatura permanente, publicar a nova versão e atualizar o servidor oficial.\\n\\nPor enquanto, não é necessário instalar nada manualmente. Aguarde o próximo comunicado com a atualização pronta para baixar.\\n\\nUma nova fundação, uma casa melhor e muito trabalho pela frente! 💙\\n\\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\\nArthur Technology Group Ltd.\\nToque em Entendi para fechar este aviso."
+    },
+    {
       "id": "android-space-54-nova-fundacao-compose-20261210",
       "active": true,
       "title": "🏗️🚀 Android Space 5.4: vamos trocar a fundação da casa!",
