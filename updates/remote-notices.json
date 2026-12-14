@@ -3,6 +3,12 @@
   "app": "br.com.arquivosacessiveis",
   "notices": [
     {
+      "id": "android-space-54-ultima-etapa-inauguracao-20261214",
+      "active": true,
+      "title": "🚀🏡 Android Space 5.4: estamos na última etapa!",
+      "message": "💙 EI, PESSOAL! Temos uma atualização da nossa reforma!\\n\\nA nova estrutura do Android Space 5.4 já foi integrada ao projeto principal. Agora estamos executando a etapa oficial de compilação e conferindo a assinatura digital permanente do APK. 🔐\\n\\nÉ a reta final da preparação! Não queremos liberar um arquivo sem antes confirmar que ele está correto e seguro.\\n\\n⏳ A expectativa é que não demore. Assim que a compilação e as verificações terminarem, vamos publicar o APK oficial e atualizar o canal de atualizações.\\n\\nPor enquanto, não precisa instalar nada nem procurar arquivos por fora. Aguardem só mais um pouquinho: a inauguração está cada vez mais perto! 🏡🎉\\n\\nAndroid Space — tecnologia com propósito, acessibilidade e respeito.\\nArthur Technology Group Ltd.\\nToque em Entendi para fechar este aviso."
+    },
+    {
       "id": "android-space-54-vistoria-certificados-inauguracao-20261214",
       "active": true,
       "title": "🏗️🎉 Android Space 5.4: a casa está chegando à fase dos certificados!",
