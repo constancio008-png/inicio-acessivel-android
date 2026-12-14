@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 31
-        versionName = "5.4 Jetpack Compose"
+        versionName = "5.4"
     }
     signingConfigs {
         create("release") {
